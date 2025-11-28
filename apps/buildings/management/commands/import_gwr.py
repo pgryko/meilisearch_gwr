@@ -51,6 +51,11 @@ class Command(BaseCommand):
             dest="run_async",
             help="Run import as Celery task (returns immediately)",
         )
+        parser.add_argument(
+            "--slow",
+            action="store_true",
+            help="Use slow ORM-based loader instead of fast COPY loader",
+        )
 
     def handle(self, *args, **options):
         from apps.buildings.services.importer import (
@@ -73,6 +78,7 @@ class Command(BaseCommand):
         kwargs = {
             "batch_size": options["batch_size"],
             "cleanup": not options["no_cleanup"],
+            "use_fast_loader": not options["slow"],
         }
 
         if options["work_dir"]:
