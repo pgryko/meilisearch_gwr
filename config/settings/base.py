@@ -81,7 +81,9 @@ DATABASES = {
 
 # Password validation
 AUTH_PASSWORD_VALIDATORS = [
-    {"NAME": "django.contrib.auth.password_validation.UserAttributeSimilarityValidator"},
+    {
+        "NAME": "django.contrib.auth.password_validation.UserAttributeSimilarityValidator"
+    },
     {"NAME": "django.contrib.auth.password_validation.MinimumLengthValidator"},
     {"NAME": "django.contrib.auth.password_validation.CommonPasswordValidator"},
     {"NAME": "django.contrib.auth.password_validation.NumericPasswordValidator"},
@@ -103,7 +105,9 @@ DEFAULT_AUTO_FIELD = "django.db.models.BigAutoField"
 
 # Meilisearch configuration
 MEILISEARCH_URL = os.environ.get("MEILISEARCH_URL", "http://localhost:7700")
-MEILISEARCH_KEY = os.environ.get("MEILISEARCH_KEY", "dev_master_key_change_in_production")
+MEILISEARCH_KEY = os.environ.get(
+    "MEILISEARCH_KEY", "dev_master_key_change_in_production"
+)
 
 # Celery configuration
 CELERY_BROKER_URL = os.environ.get("REDIS_URL", "redis://localhost:6379/0")

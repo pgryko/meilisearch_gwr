@@ -2,9 +2,7 @@
 Search API endpoints using Meilisearch.
 """
 
-from typing import Optional
-
-from ninja import Router, Query
+from ninja import Query, Router
 
 from apps.search.schemas import (
     AutocompleteItemSchema,
@@ -34,14 +32,14 @@ def health_check(request):
 def search_buildings(
     request,
     q: str = "",
-    canton: Optional[str] = None,
-    municipality_id: Optional[int] = None,
-    status_code: Optional[int] = None,
-    category_code: Optional[int] = None,
-    construction_year_min: Optional[int] = None,
-    construction_year_max: Optional[int] = None,
-    heating_system_1_code: Optional[int] = None,
-    sort: Optional[str] = None,
+    canton: str | None = None,
+    municipality_id: int | None = None,
+    status_code: int | None = None,
+    category_code: int | None = None,
+    construction_year_min: int | None = None,
+    construction_year_max: int | None = None,
+    heating_system_1_code: int | None = None,
+    sort: str | None = None,
     page: int = 1,
     per_page: int = 20,
 ):
@@ -131,9 +129,9 @@ def search_geo_radius(
     lng: float = Query(..., description="Center longitude (WGS84)"),
     radius: int = Query(..., description="Search radius in meters"),
     q: str = "",
-    canton: Optional[str] = None,
-    status_code: Optional[int] = None,
-    sort: Optional[str] = None,
+    canton: str | None = None,
+    status_code: int | None = None,
+    sort: str | None = None,
     page: int = 1,
     per_page: int = 20,
 ):
@@ -192,9 +190,9 @@ def search_geo_bbox(
     bottom_right_lat: float = Query(..., description="Bottom-right corner latitude"),
     bottom_right_lng: float = Query(..., description="Bottom-right corner longitude"),
     q: str = "",
-    canton: Optional[str] = None,
-    status_code: Optional[int] = None,
-    sort: Optional[str] = None,
+    canton: str | None = None,
+    status_code: int | None = None,
+    sort: str | None = None,
     page: int = 1,
     per_page: int = 20,
 ):

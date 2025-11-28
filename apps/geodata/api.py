@@ -2,23 +2,18 @@
 Geodata API endpoints for spatial queries and coordinate transformations.
 """
 
-from typing import Optional
-
-from django.db.models import F, Value, FloatField
-from django.db.models.functions import Sqrt, Power
-from django.shortcuts import get_object_or_404
-from ninja import Router, Query
+from django.db.models import F, Value
+from django.db.models.functions import Power, Sqrt
+from ninja import Query, Router
 
 from apps.buildings.models import Building
 from apps.geodata.schemas import (
     BuildingGeoSchema,
     BuildingsGeoResponseSchema,
-    CantonBuildingsQuerySchema,
     CoordinateTransformRequestSchema,
     HealthResponseSchema,
     LV95CoordinateSchema,
     MunicipalityInfoSchema,
-    NearestBuildingSchema,
     NearestBuildingsResponseSchema,
     WGS84CoordinateSchema,
 )
@@ -57,7 +52,9 @@ def transform_coordinates(request, data: CoordinateTransformRequestSchema):
     return {"error": "Invalid transformation: source and target CRS must be different"}
 
 
-def _calculate_distance_degrees(lat1: float, lng1: float, lat2_field: str, lng2_field: str):
+def _calculate_distance_degrees(
+    lat1: float, lng1: float, lat2_field: str, lng2_field: str
+):
     """
     Calculate approximate distance in degrees using Euclidean distance.
 
@@ -66,8 +63,7 @@ def _calculate_distance_degrees(lat1: float, lng1: float, lat2_field: str, lng2_
     """
     # Approximate conversion at Swiss latitudes: 1 degree ~= 111km
     return Sqrt(
-        Power(F(lat2_field) - Value(lat1), 2) +
-        Power(F(lng2_field) - Value(lng1), 2)
+        Power(F(lat2_field) - Value(lat1), 2) + Power(F(lng2_field) - Value(lng1), 2)
     )
 
 
@@ -76,6 +72,7 @@ def _degrees_to_meters(degrees: float, latitude: float = 47.0) -> float:
     # 1 degree of latitude is approximately 111km
     # 1 degree of longitude varies with latitude
     import math
+
     lat_rad = math.radians(latitude)
     meters_per_degree = 111000 * math.cos(lat_rad)
     return degrees * meters_per_degree
@@ -84,16 +81,21 @@ def _degrees_to_meters(degrees: float, latitude: float = 47.0) -> float:
 def _meters_to_degrees(meters: float, latitude: float = 47.0) -> float:
     """Convert meters to approximate degrees at given latitude."""
     import math
+
     lat_rad = math.radians(latitude)
     meters_per_degree = 111000 * math.cos(lat_rad)
     return meters / meters_per_degree
 
 
-def _build_geo_response(building, distance_degrees: Optional[float] = None, center_lat: float = 47.0) -> BuildingGeoSchema:
+def _build_geo_response(
+    building, distance_degrees: float | None = None, center_lat: float = 47.0
+) -> BuildingGeoSchema:
     """Convert building to geo schema with optional distance."""
     # Get address from entrance
     entrances = list(building.entrances.all())
-    primary = next((e for e in entrances if e.edid == 0), entrances[0] if entrances else None)
+    primary = next(
+        (e for e in entrances if e.edid == 0), entrances[0] if entrances else None
+    )
 
     full_address = None
     if primary:
@@ -104,7 +106,9 @@ def _build_geo_response(building, distance_degrees: Optional[float] = None, cent
                 street = f"{street} {primary.house_number}"
             parts.append(street)
         if primary.postal_code or primary.postal_locality:
-            location = " ".join(filter(None, [primary.postal_code, primary.postal_locality]))
+            location = " ".join(
+                filter(None, [primary.postal_code, primary.postal_locality])
+            )
             parts.append(location)
         full_address = ", ".join(parts)
     else:
@@ -132,10 +136,10 @@ def _build_geo_response(building, distance_degrees: Optional[float] = None, cent
 @router.get("/buildings/radius/", response=BuildingsGeoResponseSchema)
 def get_buildings_in_radius(
     request,
-    lat: Optional[float] = None,
-    lng: Optional[float] = None,
-    east: Optional[float] = None,
-    north: Optional[float] = None,
+    lat: float | None = None,
+    lng: float | None = None,
+    east: float | None = None,
+    north: float | None = None,
     radius: int = Query(..., description="Search radius in meters"),
     crs: str = "wgs84",
     limit: int = 20,
@@ -150,27 +154,33 @@ def get_buildings_in_radius(
     if crs == "lv95" and east is not None and north is not None:
         lng, lat = lv95_to_wgs84(east, north)
     elif lat is None or lng is None:
-        return {"error": "Coordinates required (lat/lng for WGS84, east/north for LV95)"}
+        return {
+            "error": "Coordinates required (lat/lng for WGS84, east/north for LV95)"
+        }
 
     # Convert radius to degrees for filtering
     radius_degrees = _meters_to_degrees(radius, lat)
 
     # Query buildings within radius
-    queryset = Building.objects.prefetch_related("entrances").filter(
-        latitude__isnull=False,
-        longitude__isnull=False,
-        latitude__gte=lat - radius_degrees,
-        latitude__lte=lat + radius_degrees,
-        longitude__gte=lng - radius_degrees,
-        longitude__lte=lng + radius_degrees,
-    ).annotate(
-        distance=_calculate_distance_degrees(lat, lng, "latitude", "longitude")
-    ).filter(
-        distance__lte=radius_degrees
-    ).order_by("distance")
+    queryset = (
+        Building.objects.prefetch_related("entrances")
+        .filter(
+            latitude__isnull=False,
+            longitude__isnull=False,
+            latitude__gte=lat - radius_degrees,
+            latitude__lte=lat + radius_degrees,
+            longitude__gte=lng - radius_degrees,
+            longitude__lte=lng + radius_degrees,
+        )
+        .annotate(
+            distance=_calculate_distance_degrees(lat, lng, "latitude", "longitude")
+        )
+        .filter(distance__lte=radius_degrees)
+        .order_by("distance")
+    )
 
     total = queryset.count()
-    buildings = queryset[offset:offset + limit]
+    buildings = queryset[offset : offset + limit]
 
     items = []
     for building in buildings:
@@ -191,17 +201,21 @@ def get_buildings_in_bbox(
     offset: int = 0,
 ):
     """Find buildings within a bounding box (WGS84 coordinates)."""
-    queryset = Building.objects.prefetch_related("entrances").filter(
-        latitude__isnull=False,
-        longitude__isnull=False,
-        latitude__gte=min_lat,
-        latitude__lte=max_lat,
-        longitude__gte=min_lng,
-        longitude__lte=max_lng,
-    ).order_by("egid")
+    queryset = (
+        Building.objects.prefetch_related("entrances")
+        .filter(
+            latitude__isnull=False,
+            longitude__isnull=False,
+            latitude__gte=min_lat,
+            latitude__lte=max_lat,
+            longitude__gte=min_lng,
+            longitude__lte=max_lng,
+        )
+        .order_by("egid")
+    )
 
     total = queryset.count()
-    buildings = queryset[offset:offset + limit]
+    buildings = queryset[offset : offset + limit]
 
     items = [_build_geo_response(b) for b in buildings]
 
@@ -223,16 +237,21 @@ def get_nearest_buildings(
     # Use a reasonable search radius (50km) and expand if needed
     search_radius_degrees = _meters_to_degrees(50000, lat)
 
-    queryset = Building.objects.prefetch_related("entrances").filter(
-        latitude__isnull=False,
-        longitude__isnull=False,
-        latitude__gte=lat - search_radius_degrees,
-        latitude__lte=lat + search_radius_degrees,
-        longitude__gte=lng - search_radius_degrees,
-        longitude__lte=lng + search_radius_degrees,
-    ).annotate(
-        distance=_calculate_distance_degrees(lat, lng, "latitude", "longitude")
-    ).order_by("distance")[:limit]
+    queryset = (
+        Building.objects.prefetch_related("entrances")
+        .filter(
+            latitude__isnull=False,
+            longitude__isnull=False,
+            latitude__gte=lat - search_radius_degrees,
+            latitude__lte=lat + search_radius_degrees,
+            longitude__gte=lng - search_radius_degrees,
+            longitude__lte=lng + search_radius_degrees,
+        )
+        .annotate(
+            distance=_calculate_distance_degrees(lat, lng, "latitude", "longitude")
+        )
+        .order_by("distance")[:limit]
+    )
 
     buildings = list(queryset)
 
@@ -251,7 +270,10 @@ def get_nearest_buildings(
     return NearestBuildingsResponseSchema(items=items)
 
 
-@router.get("/municipalities/{municipality_id}/", response={200: MunicipalityInfoSchema, 404: dict})
+@router.get(
+    "/municipalities/{municipality_id}/",
+    response={200: MunicipalityInfoSchema, 404: dict},
+)
 def get_municipality_info(request, municipality_id: int):
     """Get information about a municipality."""
     buildings = Building.objects.filter(municipality_id=municipality_id)
@@ -260,6 +282,7 @@ def get_municipality_info(request, municipality_id: int):
         return 404, {"detail": "Municipality not found"}
 
     first_building = buildings.first()
+    assert first_building is not None  # We checked exists() above
 
     # Calculate centroid from buildings with coordinates
     buildings_with_coords = buildings.filter(
@@ -270,6 +293,7 @@ def get_municipality_info(request, municipality_id: int):
     centroid_lng = None
     if buildings_with_coords.exists():
         from django.db.models import Avg
+
         aggregates = buildings_with_coords.aggregate(
             avg_lat=Avg("latitude"),
             avg_lng=Avg("longitude"),
@@ -291,10 +315,10 @@ def get_municipality_info(request, municipality_id: int):
 def list_canton_buildings(
     request,
     canton: str,
-    min_lat: Optional[float] = None,
-    min_lng: Optional[float] = None,
-    max_lat: Optional[float] = None,
-    max_lng: Optional[float] = None,
+    min_lat: float | None = None,
+    min_lng: float | None = None,
+    max_lat: float | None = None,
+    max_lng: float | None = None,
     limit: int = 20,
     offset: int = 0,
 ):
@@ -316,7 +340,7 @@ def list_canton_buildings(
 
     queryset = queryset.order_by("egid")
     total = queryset.count()
-    buildings = queryset[offset:offset + limit]
+    buildings = queryset[offset : offset + limit]
 
     items = [_build_geo_response(b) for b in buildings]
 

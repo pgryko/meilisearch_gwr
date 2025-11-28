@@ -7,15 +7,15 @@ Downloads, extracts, parses, and loads Swiss Federal Building Registry data.
 import logging
 import sqlite3
 import zipfile
+from collections.abc import Iterator
 from dataclasses import dataclass, field
 from datetime import date, datetime
 from decimal import Decimal, InvalidOperation
 from pathlib import Path
-from typing import Iterator
 
 import httpx
 
-from apps.geodata.transforms import lv95_to_wgs84, is_valid_lv95
+from apps.geodata.transforms import is_valid_lv95, lv95_to_wgs84
 
 logger = logging.getLogger(__name__)
 
@@ -113,7 +113,9 @@ class GWRDownloader:
                     path=self._cache_path,
                     downloaded=False,
                     etag=cached_etag,
-                    size_bytes=self._cache_path.stat().st_size if self._cache_path.exists() else 0,
+                    size_bytes=self._cache_path.stat().st_size
+                    if self._cache_path.exists()
+                    else 0,
                 )
 
             response.raise_for_status()
@@ -143,7 +145,9 @@ class GWRDownloader:
                 self._save_etag(new_etag)
                 logger.info(f"Saved new ETag: {new_etag[:20]}...")
 
-            logger.info(f"Downloaded {downloaded / (1024 * 1024):.1f} MB to {self._cache_path}")
+            logger.info(
+                f"Downloaded {downloaded / (1024 * 1024):.1f} MB to {self._cache_path}"
+            )
 
             return DownloadResult(
                 path=self._cache_path,
@@ -177,7 +181,9 @@ class GWRExtractor:
         with zipfile.ZipFile(zip_path, "r") as zf:
             # Find SQLite file in archive
             sqlite_files = [
-                name for name in zf.namelist() if name.endswith(".sqlite") or name.endswith(".db")
+                name
+                for name in zf.namelist()
+                if name.endswith(".sqlite") or name.endswith(".db")
             ]
 
             if not sqlite_files:
@@ -387,7 +393,9 @@ class GWRParser:
             "kitchen_type_code": self._parse_int(row["WKCHE"]),
             "construction_year": self._parse_int(row["WBAUJ"]),
             "demolition_year": self._parse_int(row["WABBJ"]),
-            "is_multi_dwelling": bool(row["WMEHRG"]) if row["WMEHRG"] is not None else None,
+            "is_multi_dwelling": bool(row["WMEHRG"])
+            if row["WMEHRG"] is not None
+            else None,
             "export_date": self._parse_date(row["WEXPDAT"]),
         }
 
@@ -466,7 +474,9 @@ class GWRLoader:
 
         # Get existing EGIDs
         egids = [b["egid"] for b in buildings]
-        existing = set(Building.objects.filter(egid__in=egids).values_list("egid", flat=True))
+        existing = set(
+            Building.objects.filter(egid__in=egids).values_list("egid", flat=True)
+        )
 
         to_create = []
         to_update = []
@@ -516,7 +526,9 @@ class GWRLoader:
                 "hot_water_energy_1_code",
                 "export_date",
             ]
-            Building.objects.bulk_update(to_update, update_fields, batch_size=self.batch_size)
+            Building.objects.bulk_update(
+                to_update, update_fields, batch_size=self.batch_size
+            )
             result.updated = len(to_update)
 
         return {
@@ -532,7 +544,7 @@ class GWRLoader:
         This is more efficient than individual updates because:
         1. Single DELETE query removes all existing entrances for affected buildings
         2. Single bulk_create inserts all new data
-        
+
         For GWR data where we receive complete snapshots, this is the optimal approach.
         """
         from django.db import transaction
@@ -611,7 +623,7 @@ class GWRLoader:
         This is more efficient than individual updates because:
         1. Single DELETE query removes all existing dwellings for affected buildings
         2. Single bulk_create inserts all new data
-        
+
         For GWR data where we receive complete snapshots, this is the optimal approach.
         """
         from django.db import transaction
@@ -691,7 +703,6 @@ class GWRLoader:
         result = LoadResult()
 
         # Get existing (code_type, code_value) pairs
-        keys = [(c["code_type"], c["code_value"]) for c in codes]
         existing = set(Code.objects.values_list("code_type", "code_value"))
 
         to_create = []

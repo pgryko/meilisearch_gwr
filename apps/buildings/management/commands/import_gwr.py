@@ -55,11 +55,6 @@ class Command(BaseCommand):
     def handle(self, *args, **options):
         from apps.buildings.services.importer import (
             GWRImportOrchestrator,
-            GWRDownloader,
-            GWRExtractor,
-            GWRParser,
-            GWRLoader,
-            GWR_DOWNLOAD_URL,
         )
 
         if options["run_async"]:
@@ -91,7 +86,9 @@ class Command(BaseCommand):
 
         # Run full import
         orchestrator = GWRImportOrchestrator(**kwargs)
-        result = orchestrator.run_import(skip_download=skip_download, sqlite_path=sqlite_path)
+        result = orchestrator.run_import(
+            skip_download=skip_download, sqlite_path=sqlite_path
+        )
 
         if result["success"]:
             self._print_results(result)
@@ -107,11 +104,11 @@ class Command(BaseCommand):
         sqlite_path = options.get("sqlite_path")
         skip_download = sqlite_path is not None
 
-        task = import_gwr_data.delay(skip_download=skip_download, sqlite_path=sqlite_path)
-
-        self.stdout.write(
-            self.style.SUCCESS(f"Import task queued with ID: {task.id}")
+        task = import_gwr_data.delay(
+            skip_download=skip_download, sqlite_path=sqlite_path
         )
+
+        self.stdout.write(self.style.SUCCESS(f"Import task queued with ID: {task.id}"))
         self.stdout.write("Check Celery logs for progress.")
 
     def _import_codes_only(self, sqlite_path: Path | None, options: dict):
@@ -119,13 +116,17 @@ class Command(BaseCommand):
         from apps.buildings.services.importer import (
             GWRDownloader,
             GWRExtractor,
-            GWRParser,
             GWRLoader,
+            GWRParser,
         )
 
         if not sqlite_path:
             # Download and extract
-            work_dir = Path(options["work_dir"]) if options["work_dir"] else Path("/tmp/gwr_import")
+            work_dir = (
+                Path(options["work_dir"])
+                if options["work_dir"]
+                else Path("/tmp/gwr_import")
+            )
 
             self.stdout.write("Downloading GWR data...")
             downloader = GWRDownloader(

@@ -3,6 +3,7 @@ Test settings.
 """
 
 import os
+
 from .base import *  # noqa: F401, F403
 
 DEBUG = False
@@ -35,8 +36,11 @@ else:
     }
     # Remove GeoDjango from installed apps for SQLite tests
     INSTALLED_APPS = [  # noqa: F405
-        app for app in INSTALLED_APPS if app != "django.contrib.gis"  # noqa: F405
+        app
+        for app in INSTALLED_APPS
+        if app != "django.contrib.gis"  # noqa: F405
     ]
+
 
 # Disable migrations for faster tests
 class DisableMigrations:

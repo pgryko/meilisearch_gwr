@@ -5,7 +5,6 @@ These models store data from the Swiss Federal Building and Dwelling Registry (G
 Coordinates are stored in both LV95 (Swiss national) and WGS84 (web standard) systems.
 """
 
-from decimal import Decimal
 from django.db import models
 
 
@@ -310,7 +309,9 @@ class Entrance(models.Model):
             parts.append(self.postal_code)
         if self.postal_locality:
             parts.append(self.postal_locality)
-        return ", ".join(parts) if parts else f"Entrance {self.building.egid}/{self.edid}"
+        return (
+            ", ".join(parts) if parts else f"Entrance {self.building.egid}/{self.edid}"
+        )
 
     @property
     def full_address(self) -> str:

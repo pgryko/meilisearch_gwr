@@ -10,10 +10,10 @@ from hypothesis.strategies import floats
 
 # These imports will fail until we implement the module
 from apps.geodata.transforms import (
-    lv95_to_wgs84,
-    wgs84_to_lv95,
     is_valid_lv95,
     is_valid_wgs84_switzerland,
+    lv95_to_wgs84,
+    wgs84_to_lv95,
 )
 
 
@@ -123,8 +123,12 @@ class TestRoundTrip:
             east_back, north_back = wgs84_to_lv95(lng, lat)
 
             # Should be within 1 meter of original
-            assert abs(east_back - east_orig) < 1.0, f"East mismatch for {coords['name']}"
-            assert abs(north_back - north_orig) < 1.0, f"North mismatch for {coords['name']}"
+            assert abs(east_back - east_orig) < 1.0, (
+                f"East mismatch for {coords['name']}"
+            )
+            assert abs(north_back - north_orig) < 1.0, (
+                f"North mismatch for {coords['name']}"
+            )
 
     @given(
         east=floats(min_value=2485000, max_value=2833000, allow_nan=False),

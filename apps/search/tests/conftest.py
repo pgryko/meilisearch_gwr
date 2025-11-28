@@ -3,11 +3,12 @@ Pytest fixtures for search app tests.
 """
 
 import pytest
+
 from apps.buildings.tests.factories import (
     BuildingFactory,
-    EntranceFactory,
-    DwellingFactory,
     CodeFactory,
+    DwellingFactory,
+    EntranceFactory,
 )
 
 

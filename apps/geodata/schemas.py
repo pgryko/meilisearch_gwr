@@ -2,8 +2,7 @@
 Django Ninja schemas for the Geodata API.
 """
 
-from decimal import Decimal
-from typing import Literal, Optional
+from typing import Literal
 
 from ninja import Schema
 
@@ -12,12 +11,12 @@ class CoordinateTransformRequestSchema(Schema):
     """Request schema for coordinate transformation."""
 
     # WGS84 input
-    latitude: Optional[float] = None
-    longitude: Optional[float] = None
+    latitude: float | None = None
+    longitude: float | None = None
 
     # LV95 input
-    east: Optional[float] = None
-    north: Optional[float] = None
+    east: float | None = None
+    north: float | None = None
 
     source_crs: Literal["wgs84", "lv95"]
     target_crs: Literal["wgs84", "lv95"]
@@ -46,11 +45,11 @@ class BuildingGeoSchema(Schema):
     municipality_name: str
     status_code: int
     category_code: int
-    construction_year: Optional[int] = None
-    latitude: Optional[float] = None
-    longitude: Optional[float] = None
-    full_address: Optional[str] = None
-    distance_meters: Optional[float] = None
+    construction_year: int | None = None
+    latitude: float | None = None
+    longitude: float | None = None
+    full_address: str | None = None
+    distance_meters: float | None = None
 
 
 class BuildingsGeoResponseSchema(Schema):
@@ -79,17 +78,17 @@ class MunicipalityInfoSchema(Schema):
     municipality_name: str
     canton: str
     building_count: int
-    centroid_lat: Optional[float] = None
-    centroid_lng: Optional[float] = None
+    centroid_lat: float | None = None
+    centroid_lng: float | None = None
 
 
 class CantonBuildingsQuerySchema(Schema):
     """Query parameters for canton buildings."""
 
-    min_lat: Optional[float] = None
-    min_lng: Optional[float] = None
-    max_lat: Optional[float] = None
-    max_lng: Optional[float] = None
+    min_lat: float | None = None
+    min_lng: float | None = None
+    max_lat: float | None = None
+    max_lng: float | None = None
     limit: int = 20
     offset: int = 0
 

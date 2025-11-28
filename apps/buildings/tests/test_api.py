@@ -4,9 +4,10 @@ Tests for Buildings API endpoints.
 TDD: Write tests first, then implement the API endpoints.
 """
 
+from decimal import Decimal
+
 import pytest
 from django.test import Client
-from decimal import Decimal
 
 pytestmark = pytest.mark.django_db
 
@@ -38,7 +39,9 @@ class TestBuildingDetailEndpoint:
         assert data["municipality_name"] == "Zürich"
         assert data["construction_year"] == 1990
 
-    def test_get_building_includes_address(self, client, building_factory, entrance_factory):
+    def test_get_building_includes_address(
+        self, client, building_factory, entrance_factory
+    ):
         """Test that building response includes primary address."""
         building = building_factory(egid=12345679)
         entrance_factory(
@@ -83,11 +86,17 @@ class TestBuildingDetailEndpoint:
 
         assert response.status_code == 404
 
-    def test_get_building_includes_entrances(self, client, building_factory, entrance_factory):
+    def test_get_building_includes_entrances(
+        self, client, building_factory, entrance_factory
+    ):
         """Test that building can include all entrances."""
         building = building_factory(egid=12345681)
-        entrance_factory(building=building, edid=0, street_name="Main St", house_number="1")
-        entrance_factory(building=building, edid=1, street_name="Main St", house_number="1A")
+        entrance_factory(
+            building=building, edid=0, street_name="Main St", house_number="1"
+        )
+        entrance_factory(
+            building=building, edid=1, street_name="Main St", house_number="1A"
+        )
 
         response = client.get("/api/v1/buildings/12345681/?include_entrances=true")
 
@@ -96,7 +105,9 @@ class TestBuildingDetailEndpoint:
         assert "entrances" in data
         assert len(data["entrances"]) == 2
 
-    def test_get_building_includes_dwellings(self, client, building_factory, dwelling_factory):
+    def test_get_building_includes_dwellings(
+        self, client, building_factory, dwelling_factory
+    ):
         """Test that building can include dwellings."""
         building = building_factory(egid=12345682)
         dwelling_factory(building=building, ewid=1, room_count=3)
@@ -164,14 +175,18 @@ class TestBuildingListEndpoint:
         data = response.json()
         assert data["count"] == 2
 
-    def test_list_buildings_filter_by_construction_year_range(self, client, building_factory):
+    def test_list_buildings_filter_by_construction_year_range(
+        self, client, building_factory
+    ):
         """Test filtering buildings by construction year range."""
         building_factory(egid=50000001, construction_year=1980)
         building_factory(egid=50000002, construction_year=2000)
         building_factory(egid=50000003, construction_year=2010)
         building_factory(egid=50000004, construction_year=2020)
 
-        response = client.get("/api/v1/buildings/?construction_year_min=1990&construction_year_max=2015")
+        response = client.get(
+            "/api/v1/buildings/?construction_year_min=1990&construction_year_max=2015"
+        )
 
         assert response.status_code == 200
         data = response.json()
@@ -203,11 +218,19 @@ class TestBuildingListEndpoint:
 
     def test_list_buildings_multiple_filters(self, client, building_factory):
         """Test applying multiple filters simultaneously."""
-        building_factory(egid=80000001, canton="ZH", status_code=1004, construction_year=2010)
-        building_factory(egid=80000002, canton="ZH", status_code=1004, construction_year=1990)
-        building_factory(egid=80000003, canton="BE", status_code=1004, construction_year=2010)
+        building_factory(
+            egid=80000001, canton="ZH", status_code=1004, construction_year=2010
+        )
+        building_factory(
+            egid=80000002, canton="ZH", status_code=1004, construction_year=1990
+        )
+        building_factory(
+            egid=80000003, canton="BE", status_code=1004, construction_year=2010
+        )
 
-        response = client.get("/api/v1/buildings/?canton=ZH&status_code=1004&construction_year_min=2000")
+        response = client.get(
+            "/api/v1/buildings/?canton=ZH&status_code=1004&construction_year_min=2000"
+        )
 
         assert response.status_code == 200
         data = response.json()
@@ -368,6 +391,7 @@ def client():
 def building_factory():
     """Return BuildingFactory."""
     from apps.buildings.tests.factories import BuildingFactory
+
     return BuildingFactory
 
 
@@ -375,6 +399,7 @@ def building_factory():
 def entrance_factory():
     """Return EntranceFactory."""
     from apps.buildings.tests.factories import EntranceFactory
+
     return EntranceFactory
 
 
@@ -382,6 +407,7 @@ def entrance_factory():
 def dwelling_factory():
     """Return DwellingFactory."""
     from apps.buildings.tests.factories import DwellingFactory
+
     return DwellingFactory
 
 
@@ -389,4 +415,5 @@ def dwelling_factory():
 def code_factory():
     """Return CodeFactory."""
     from apps.buildings.tests.factories import CodeFactory
+
     return CodeFactory

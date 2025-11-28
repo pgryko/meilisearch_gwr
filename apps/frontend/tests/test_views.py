@@ -2,12 +2,13 @@
 Tests for frontend views.
 """
 
-import pytest
 from datetime import date
+
+import pytest
 from django.test import Client
 from django.urls import reverse
 
-from apps.buildings.models import Building, Entrance, Dwelling
+from apps.buildings.models import Building, Dwelling, Entrance
 
 
 @pytest.fixture
@@ -131,7 +132,10 @@ class TestBuildingDetailView:
             reverse("building_detail", kwargs={"egid": sample_building.egid})
         )
         assert response.status_code == 200
-        assert b"Building 12345678" in response.content or b"Bahnhofstrasse" in response.content
+        assert (
+            b"Building 12345678" in response.content
+            or b"Bahnhofstrasse" in response.content
+        )
 
     def test_building_detail_shows_address(self, client, sample_building):
         """Test building detail shows address."""
@@ -160,9 +164,7 @@ class TestBuildingDetailView:
 
     def test_building_detail_404_for_unknown(self, client, db):
         """Test building detail returns 404 for unknown EGID."""
-        response = client.get(
-            reverse("building_detail", kwargs={"egid": 99999999})
-        )
+        response = client.get(reverse("building_detail", kwargs={"egid": 99999999}))
         assert response.status_code == 404
 
 
@@ -204,9 +206,7 @@ class TestHtmxPartials:
 
     def test_building_popup_404(self, client, db):
         """Test building popup returns 404 for unknown."""
-        response = client.get(
-            reverse("htmx_building_popup", kwargs={"egid": 99999999})
-        )
+        response = client.get(reverse("htmx_building_popup", kwargs={"egid": 99999999}))
         assert response.status_code == 404
 
 

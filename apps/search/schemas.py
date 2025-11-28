@@ -2,8 +2,6 @@
 Django Ninja schemas for the Search API.
 """
 
-from typing import Any, Optional
-
 from ninja import Schema
 
 
@@ -11,24 +9,24 @@ class SearchHitSchema(Schema):
     """Individual search result hit."""
 
     egid: int
-    canton: Optional[str] = None
-    municipality_id: Optional[int] = None
-    municipality_name: Optional[str] = None
-    street_name: Optional[str] = None
-    house_number: Optional[str] = None
-    postal_code: Optional[str] = None
-    postal_locality: Optional[str] = None
-    full_address: Optional[str] = None
-    status_code: Optional[int] = None
-    category_code: Optional[int] = None
-    construction_year: Optional[int] = None
-    area_m2: Optional[int] = None
-    floors: Optional[int] = None
-    dwelling_count: Optional[int] = None
-    heating_system_1_code: Optional[int] = None
-    energy_source_1_code: Optional[int] = None
-    latitude: Optional[float] = None
-    longitude: Optional[float] = None
+    canton: str | None = None
+    municipality_id: int | None = None
+    municipality_name: str | None = None
+    street_name: str | None = None
+    house_number: str | None = None
+    postal_code: str | None = None
+    postal_locality: str | None = None
+    full_address: str | None = None
+    status_code: int | None = None
+    category_code: int | None = None
+    construction_year: int | None = None
+    area_m2: int | None = None
+    floors: int | None = None
+    dwelling_count: int | None = None
+    heating_system_1_code: int | None = None
+    energy_source_1_code: int | None = None
+    latitude: float | None = None
+    longitude: float | None = None
 
 
 class SearchResponseSchema(Schema):
@@ -39,18 +37,18 @@ class SearchResponseSchema(Schema):
     processing_time_ms: int
     offset: int = 0
     limit: int = 20
-    facets: Optional[dict[str, dict[str, int]]] = None
+    facets: dict[str, dict[str, int]] | None = None
 
 
 class AutocompleteItemSchema(Schema):
     """Autocomplete suggestion item."""
 
     egid: int
-    street_name: Optional[str] = None
-    house_number: Optional[str] = None
-    postal_code: Optional[str] = None
-    postal_locality: Optional[str] = None
-    full_address: Optional[str] = None
+    street_name: str | None = None
+    house_number: str | None = None
+    postal_code: str | None = None
+    postal_locality: str | None = None
+    full_address: str | None = None
 
 
 class AutocompleteResponseSchema(Schema):
@@ -72,9 +70,9 @@ class GeoRadiusQuerySchema(Schema):
     lat: float
     lng: float
     radius: int  # meters
-    q: Optional[str] = None
-    canton: Optional[str] = None
-    status_code: Optional[int] = None
+    q: str | None = None
+    canton: str | None = None
+    status_code: int | None = None
     page: int = 1
     per_page: int = 20
 
@@ -86,9 +84,9 @@ class GeoBboxQuerySchema(Schema):
     top_left_lng: float
     bottom_right_lat: float
     bottom_right_lng: float
-    q: Optional[str] = None
-    canton: Optional[str] = None
-    status_code: Optional[int] = None
+    q: str | None = None
+    canton: str | None = None
+    status_code: int | None = None
     page: int = 1
     per_page: int = 20
 
