@@ -2,7 +2,7 @@
 
 ## ADR-001: Django + Django Ninja for API
 **Decision**: Use Django with Django Ninja instead of FastAPI
-**Rationale**: 
+**Rationale**:
 - Django's mature ORM and admin interface
 - PostGIS integration via django.contrib.gis
 - Built-in user authentication

@@ -279,11 +279,13 @@ class BuildingIndexer:
 
         logger.info("Starting full reindex")
 
-        # Clear existing documents
-        self.delete_all()
-
-        # Wait for deletion to complete
-        self.client.wait_for_task(self.delete_all()["taskUid"])
+        # Clear existing documents and wait for completion
+        delete_task = self.delete_all()
+        task_uid = getattr(delete_task, "task_uid", None) or getattr(
+            delete_task, "taskUid", None
+        )
+        if task_uid:
+            self.client.wait_for_task(task_uid)
 
         total_indexed = 0
         queryset = Building.objects.prefetch_related("entrances").iterator(
