@@ -1,0 +1,46 @@
+[project]
+name = "meilisearch-gwr"
+version = "0.1.0"
+description = "Swiss Federal Building Registry (GWR) microservice with Meilisearch and geodata visualization"
+requires-python = ">=3.12"
+dependencies = [
+    "celery>=5.5.3",
+    "django>=5.2.8",
+    "django-celery-beat>=2.8.1",
+    "django-htmx>=1.26.0",
+    "django-ninja>=1.5.0",
+    "gunicorn>=23.0.0",
+    "httpx>=0.28.1",
+    "meilisearch>=0.38.0",
+    "psycopg[binary]>=3.2.13",
+    "pyproj>=3.7.2",
+    "redis>=7.1.0",
+    "uvicorn[standard]>=0.32.0",
+    "whitenoise>=6.8.0",
+]
+
+[tool.hatch.build.targets.wheel]
+packages = ["apps", "config"]
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[dependency-groups]
+dev = [
+    "factory-boy>=3.3.3",
+    "hypothesis>=6.148.2",
+    "pytest>=9.0.1",
+    "pytest-cov>=7.0.0",
+    "pytest-django>=4.11.1",
+    "ruff>=0.14.6",
+]
+
+[tool.pytest.ini_options]
+DJANGO_SETTINGS_MODULE = "config.settings.test"
+python_files = ["test_*.py"]
+addopts = "-v --tb=short"
+
+[tool.coverage.run]
+source = ["apps"]
+omit = ["*/tests/*", "*/migrations/*"]

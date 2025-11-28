@@ -1,0 +1,8 @@
+{% if suggestions %}
+{% for suggestion in suggestions %}
+<div class="autocomplete-item" data-egid="{{ suggestion.egid }}">
+    <div class="font-medium text-gray-900">{{ suggestion.address }}</div>
+    <div class="text-sm text-gray-500">{{ suggestion.municipality }} &middot; EGID: {{ suggestion.egid }}</div>
+</div>
+{% endfor %}
+{% endif %}

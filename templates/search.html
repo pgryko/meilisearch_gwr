@@ -1,0 +1,263 @@
+{% extends "base.html" %}
+
+{% block title %}Search Buildings - GWR{% endblock %}
+
+{% block main_class %}h-[calc(100vh-4rem)]{% endblock %}
+
+{% block content %}
+<div class="flex h-full">
+    <!-- Sidebar with filters -->
+    <div class="w-80 bg-white border-r border-gray-200 flex flex-col">
+        <!-- Search input -->
+        <div class="p-4 border-b border-gray-200">
+            <div class="relative">
+                <input type="text"
+                       id="search-input"
+                       name="q"
+                       value="{{ query }}"
+                       placeholder="Search by address, EGID, or location..."
+                       class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
+                       autocomplete="off"
+                       hx-get="{% url 'htmx_autocomplete' %}"
+                       hx-trigger="keyup changed delay:300ms"
+                       hx-target="#autocomplete-results"
+                       hx-indicator="#search-spinner">
+                <div id="search-spinner" class="htmx-indicator absolute right-3 top-2.5">
+                    <span class="spinner"></span>
+                </div>
+                <!-- Autocomplete dropdown -->
+                <div id="autocomplete-results" class="autocomplete-dropdown hidden"></div>
+            </div>
+        </div>
+
+        <!-- Filters -->
+        <div class="flex-1 overflow-y-auto p-4">
+            <h3 class="text-sm font-semibold text-gray-700 uppercase tracking-wider mb-3">Filters</h3>
+
+            <!-- Canton filter -->
+            <div class="mb-4">
+                <label class="block text-sm font-medium text-gray-700 mb-1">Canton</label>
+                <select id="filter-canton"
+                        class="w-full px-3 py-2 border border-gray-300 rounded-md focus:ring-blue-500 focus:border-blue-500"
+                        hx-get="{% url 'htmx_search_results' %}"
+                        hx-trigger="change"
+                        hx-target="#search-results"
+                        hx-include="[name='q'], [id^='filter-']">
+                    <option value="">All cantons</option>
+                    <option value="ZH">Zurich (ZH)</option>
+                    <option value="BE">Bern (BE)</option>
+                    <option value="LU">Lucerne (LU)</option>
+                    <option value="UR">Uri (UR)</option>
+                    <option value="SZ">Schwyz (SZ)</option>
+                    <option value="OW">Obwalden (OW)</option>
+                    <option value="NW">Nidwalden (NW)</option>
+                    <option value="GL">Glarus (GL)</option>
+                    <option value="ZG">Zug (ZG)</option>
+                    <option value="FR">Fribourg (FR)</option>
+                    <option value="SO">Solothurn (SO)</option>
+                    <option value="BS">Basel-Stadt (BS)</option>
+                    <option value="BL">Basel-Land (BL)</option>
+                    <option value="SH">Schaffhausen (SH)</option>
+                    <option value="AR">Appenzell A.Rh. (AR)</option>
+                    <option value="AI">Appenzell I.Rh. (AI)</option>
+                    <option value="SG">St. Gallen (SG)</option>
+                    <option value="GR">Grisons (GR)</option>
+                    <option value="AG">Aargau (AG)</option>
+                    <option value="TG">Thurgau (TG)</option>
+                    <option value="TI">Ticino (TI)</option>
+                    <option value="VD">Vaud (VD)</option>
+                    <option value="VS">Valais (VS)</option>
+                    <option value="NE">Neuchatel (NE)</option>
+                    <option value="GE">Geneva (GE)</option>
+                    <option value="JU">Jura (JU)</option>
+                </select>
+            </div>
+
+            <!-- Building status filter -->
+            <div class="mb-4">
+                <label class="block text-sm font-medium text-gray-700 mb-1">Building Status</label>
+                <select id="filter-status"
+                        class="w-full px-3 py-2 border border-gray-300 rounded-md focus:ring-blue-500 focus:border-blue-500"
+                        hx-get="{% url 'htmx_search_results' %}"
+                        hx-trigger="change"
+                        hx-target="#search-results"
+                        hx-include="[name='q'], [id^='filter-']">
+                    <option value="">All statuses</option>
+                    <option value="1001">Planned</option>
+                    <option value="1002">Under construction</option>
+                    <option value="1003">Existing</option>
+                    <option value="1004">Not usable</option>
+                    <option value="1005">Demolished</option>
+                </select>
+            </div>
+
+            <!-- Construction year range -->
+            <div class="mb-4">
+                <label class="block text-sm font-medium text-gray-700 mb-1">Construction Year</label>
+                <div class="flex gap-2">
+                    <input type="number"
+                           id="filter-year-min"
+                           placeholder="From"
+                           min="1800"
+                           max="2030"
+                           class="w-1/2 px-3 py-2 border border-gray-300 rounded-md focus:ring-blue-500 focus:border-blue-500"
+                           hx-get="{% url 'htmx_search_results' %}"
+                           hx-trigger="change delay:500ms"
+                           hx-target="#search-results"
+                           hx-include="[name='q'], [id^='filter-']">
+                    <input type="number"
+                           id="filter-year-max"
+                           placeholder="To"
+                           min="1800"
+                           max="2030"
+                           class="w-1/2 px-3 py-2 border border-gray-300 rounded-md focus:ring-blue-500 focus:border-blue-500"
+                           hx-get="{% url 'htmx_search_results' %}"
+                           hx-trigger="change delay:500ms"
+                           hx-target="#search-results"
+                           hx-include="[name='q'], [id^='filter-']">
+                </div>
+            </div>
+
+            <!-- Building category filter -->
+            <div class="mb-4">
+                <label class="block text-sm font-medium text-gray-700 mb-1">Building Category</label>
+                <select id="filter-category"
+                        class="w-full px-3 py-2 border border-gray-300 rounded-md focus:ring-blue-500 focus:border-blue-500"
+                        hx-get="{% url 'htmx_search_results' %}"
+                        hx-trigger="change"
+                        hx-target="#search-results"
+                        hx-include="[name='q'], [id^='filter-']">
+                    <option value="">All categories</option>
+                    <option value="1010">Provisional</option>
+                    <option value="1020">Single dwelling</option>
+                    <option value="1030">Multi dwelling</option>
+                    <option value="1040">Partial residential</option>
+                    <option value="1060">Non-residential</option>
+                    <option value="1080">Special</option>
+                </select>
+            </div>
+
+            <!-- Clear filters button -->
+            <button type="button"
+                    onclick="clearFilters()"
+                    class="w-full px-4 py-2 text-sm text-gray-600 bg-gray-100 rounded-md hover:bg-gray-200 transition-colors">
+                Clear All Filters
+            </button>
+        </div>
+    </div>
+
+    <!-- Results area -->
+    <div class="flex-1 flex flex-col bg-gray-50">
+        <!-- Results header -->
+        <div class="px-6 py-4 bg-white border-b border-gray-200">
+            <div class="flex items-center justify-between">
+                <h2 class="text-lg font-semibold text-gray-900">
+                    Search Results
+                    <span id="result-count" class="text-sm font-normal text-gray-500"></span>
+                </h2>
+                <div class="flex items-center gap-2">
+                    <label class="text-sm text-gray-600">Sort by:</label>
+                    <select id="sort-by"
+                            class="px-3 py-1 border border-gray-300 rounded-md text-sm focus:ring-blue-500 focus:border-blue-500"
+                            hx-get="{% url 'htmx_search_results' %}"
+                            hx-trigger="change"
+                            hx-target="#search-results"
+                            hx-include="[name='q'], [id^='filter-']">
+                        <option value="egid">EGID</option>
+                        <option value="-construction_year">Newest first</option>
+                        <option value="construction_year">Oldest first</option>
+                    </select>
+                </div>
+            </div>
+        </div>
+
+        <!-- Results list -->
+        <div id="search-results" class="flex-1 overflow-y-auto p-4">
+            {% if query %}
+            <div class="text-center text-gray-500 py-8">
+                <p>Enter a search term to find buildings</p>
+            </div>
+            {% else %}
+            <div class="text-center text-gray-500 py-8">
+                <svg class="mx-auto h-12 w-12 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                          d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/>
+                </svg>
+                <p class="mt-2">Search for buildings by address, EGID, or location</p>
+                <p class="text-sm text-gray-400 mt-1">Use filters to narrow down results</p>
+            </div>
+            {% endif %}
+        </div>
+    </div>
+</div>
+
+<script>
+    // Handle autocomplete selection
+    document.addEventListener('click', function(e) {
+        if (e.target.closest('.autocomplete-item')) {
+            const item = e.target.closest('.autocomplete-item');
+            const egid = item.dataset.egid;
+            if (egid) {
+                window.location.href = '/building/' + egid + '/';
+            }
+        }
+    });
+
+    // Show/hide autocomplete dropdown
+    const searchInput = document.getElementById('search-input');
+    const autocompleteResults = document.getElementById('autocomplete-results');
+
+    searchInput.addEventListener('focus', function() {
+        if (autocompleteResults.innerHTML.trim()) {
+            autocompleteResults.classList.remove('hidden');
+        }
+    });
+
+    document.addEventListener('click', function(e) {
+        if (!e.target.closest('#search-input') && !e.target.closest('#autocomplete-results')) {
+            autocompleteResults.classList.add('hidden');
+        }
+    });
+
+    // Update autocomplete visibility after HTMX swap
+    document.body.addEventListener('htmx:afterSwap', function(e) {
+        if (e.detail.target.id === 'autocomplete-results') {
+            if (e.detail.target.innerHTML.trim()) {
+                e.detail.target.classList.remove('hidden');
+            } else {
+                e.detail.target.classList.add('hidden');
+            }
+        }
+    });
+
+    // Trigger search on Enter key
+    searchInput.addEventListener('keydown', function(e) {
+        if (e.key === 'Enter') {
+            e.preventDefault();
+            autocompleteResults.classList.add('hidden');
+            htmx.trigger('#search-results', 'htmx:trigger', {
+                target: document.getElementById('search-results')
+            });
+            // Manually trigger search
+            htmx.ajax('GET', '{% url "htmx_search_results" %}?q=' + encodeURIComponent(searchInput.value), {
+                target: '#search-results'
+            });
+        }
+    });
+
+    // Clear all filters
+    function clearFilters() {
+        document.getElementById('filter-canton').value = '';
+        document.getElementById('filter-status').value = '';
+        document.getElementById('filter-year-min').value = '';
+        document.getElementById('filter-year-max').value = '';
+        document.getElementById('filter-category').value = '';
+        document.getElementById('sort-by').value = 'egid';
+
+        // Re-trigger search with cleared filters
+        htmx.ajax('GET', '{% url "htmx_search_results" %}?q=' + encodeURIComponent(searchInput.value), {
+            target: '#search-results'
+        });
+    }
+</script>
+{% endblock %}

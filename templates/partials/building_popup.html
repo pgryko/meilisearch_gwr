@@ -1,0 +1,48 @@
+<div class="p-3">
+    <h3 class="font-semibold text-gray-900 mb-2">
+        {% if primary_entrance.street_name %}
+            {{ primary_entrance.street_name }}{% if primary_entrance.house_number %} {{ primary_entrance.house_number }}{% endif %}
+        {% else %}
+            Building {{ building.egid }}
+        {% endif %}
+    </h3>
+
+    <div class="text-sm text-gray-600 space-y-1">
+        {% if primary_entrance.postal_code or primary_entrance.postal_locality %}
+        <p>{{ primary_entrance.postal_code }} {{ primary_entrance.postal_locality }}</p>
+        {% endif %}
+        <p>{{ building.municipality_name }}, {{ building.canton }}</p>
+    </div>
+
+    <div class="mt-3 pt-3 border-t border-gray-200">
+        <dl class="grid grid-cols-2 gap-2 text-xs">
+            <dt class="text-gray-500">EGID</dt>
+            <dd class="font-medium">{{ building.egid }}</dd>
+
+            {% if building.construction_year %}
+            <dt class="text-gray-500">Built</dt>
+            <dd class="font-medium">{{ building.construction_year }}</dd>
+            {% endif %}
+
+            {% if building.dwelling_count %}
+            <dt class="text-gray-500">Dwellings</dt>
+            <dd class="font-medium">{{ building.dwelling_count }}</dd>
+            {% endif %}
+
+            <dt class="text-gray-500">Status</dt>
+            <dd class="font-medium">
+                {% if building.status_code == 1001 %}Planned
+                {% elif building.status_code == 1002 %}Under construction
+                {% elif building.status_code == 1003 %}Existing
+                {% elif building.status_code == 1004 %}Not usable
+                {% elif building.status_code == 1005 %}Demolished
+                {% else %}Unknown{% endif %}
+            </dd>
+        </dl>
+    </div>
+
+    <a href="{% url 'building_detail' building.egid %}"
+       class="mt-3 block text-center text-sm text-blue-600 hover:text-blue-800 font-medium">
+        View Details &rarr;
+    </a>
+</div>

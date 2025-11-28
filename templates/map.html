@@ -1,0 +1,451 @@
+{% extends "base.html" %}
+
+{% block title %}Map - GWR{% endblock %}
+
+{% block main_class %}h-[calc(100vh-4rem)]{% endblock %}
+
+{% block extra_css %}
+<style>
+    .map-container {
+        position: relative;
+        height: 100%;
+    }
+
+    .map-sidebar {
+        position: absolute;
+        top: 1rem;
+        right: 1rem;
+        width: 320px;
+        max-height: calc(100% - 2rem);
+        z-index: 1000;
+        display: flex;
+        flex-direction: column;
+    }
+
+    .map-controls {
+        position: absolute;
+        bottom: 2rem;
+        left: 50%;
+        transform: translateX(-50%);
+        z-index: 1000;
+    }
+
+    .cluster-icon {
+        background-color: rgba(59, 130, 246, 0.8);
+        border: 2px solid #fff;
+        border-radius: 50%;
+        color: #fff;
+        font-weight: bold;
+        text-align: center;
+        box-shadow: 0 2px 4px rgba(0,0,0,0.3);
+    }
+
+    .cluster-icon-small {
+        width: 30px;
+        height: 30px;
+        line-height: 28px;
+        font-size: 12px;
+    }
+
+    .cluster-icon-medium {
+        width: 40px;
+        height: 40px;
+        line-height: 38px;
+        font-size: 14px;
+    }
+
+    .cluster-icon-large {
+        width: 50px;
+        height: 50px;
+        line-height: 48px;
+        font-size: 16px;
+        background-color: rgba(239, 68, 68, 0.8);
+    }
+
+    .building-marker {
+        background-color: #3B82F6;
+        border: 2px solid #fff;
+        border-radius: 50%;
+        width: 12px;
+        height: 12px;
+        box-shadow: 0 2px 4px rgba(0,0,0,0.3);
+    }
+
+    .leaflet-draw-toolbar a {
+        background-color: white;
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="map-container">
+    <!-- Map -->
+    <div id="map"></div>
+
+    <!-- Sidebar with search results -->
+    <div class="map-sidebar">
+        <!-- Search box -->
+        <div class="bg-white rounded-lg shadow-lg p-4 mb-3">
+            <div class="relative">
+                <input type="text"
+                       id="map-search"
+                       placeholder="Search buildings..."
+                       class="w-full px-4 py-2 pr-10 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
+                       autocomplete="off">
+                <button type="button"
+                        onclick="searchFromMap()"
+                        class="absolute right-2 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-600">
+                    <svg class="h-5 w-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                              d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/>
+                    </svg>
+                </button>
+            </div>
+
+            <!-- Quick stats -->
+            <div class="mt-3 text-sm text-gray-600">
+                <span id="visible-count">0</span> buildings in view
+            </div>
+        </div>
+
+        <!-- Results panel (shows when searching or drawing) -->
+        <div id="results-panel" class="bg-white rounded-lg shadow-lg overflow-hidden hidden">
+            <div class="p-3 bg-gray-50 border-b border-gray-200 flex items-center justify-between">
+                <h3 class="font-medium text-gray-900">
+                    <span id="results-title">Search Results</span>
+                    <span id="results-count" class="text-sm font-normal text-gray-500"></span>
+                </h3>
+                <button type="button"
+                        onclick="closeResultsPanel()"
+                        class="text-gray-400 hover:text-gray-600">
+                    <svg class="h-5 w-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/>
+                    </svg>
+                </button>
+            </div>
+            <div id="results-list" class="max-h-96 overflow-y-auto p-2"></div>
+        </div>
+    </div>
+
+    <!-- Map controls info -->
+    <div class="map-controls">
+        <div class="bg-white rounded-lg shadow-lg px-4 py-2 flex items-center gap-4 text-sm">
+            <span class="text-gray-600">
+                <kbd class="px-2 py-1 bg-gray-100 rounded text-xs">Draw</kbd> to select area
+            </span>
+            <span class="text-gray-400">|</span>
+            <span class="text-gray-600">Click marker for details</span>
+        </div>
+    </div>
+</div>
+
+{% endblock %}
+
+{% block extra_js %}
+<script>
+    // Initialize map centered on Switzerland
+    const map = L.map('map', {
+        center: [46.8182, 8.2275],
+        zoom: 8,
+        minZoom: 7,
+        maxZoom: 19
+    });
+
+    // Add tile layer (OpenStreetMap)
+    L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+        attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
+    }).addTo(map);
+
+    // Add Swiss national map as alternative (commented out, requires API key)
+    // L.tileLayer('https://wmts.geo.admin.ch/1.0.0/ch.swisstopo.pixelkarte-farbe/default/current/3857/{z}/{x}/{y}.jpeg', {
+    //     attribution: '&copy; swisstopo'
+    // }).addTo(map);
+
+    // Marker cluster group with custom styling
+    const markers = L.markerClusterGroup({
+        maxClusterRadius: 50,
+        spiderfyOnMaxZoom: true,
+        showCoverageOnHover: false,
+        zoomToBoundsOnClick: true,
+        iconCreateFunction: function(cluster) {
+            const count = cluster.getChildCount();
+            let size = 'small';
+            let className = 'cluster-icon cluster-icon-small';
+
+            if (count >= 100) {
+                className = 'cluster-icon cluster-icon-large';
+            } else if (count >= 10) {
+                className = 'cluster-icon cluster-icon-medium';
+            }
+
+            return L.divIcon({
+                html: '<div>' + count + '</div>',
+                className: className,
+                iconSize: null
+            });
+        }
+    });
+    map.addLayer(markers);
+
+    // Draw control for area selection
+    const drawnItems = new L.FeatureGroup();
+    map.addLayer(drawnItems);
+
+    const drawControl = new L.Control.Draw({
+        draw: {
+            polygon: {
+                allowIntersection: false,
+                shapeOptions: {
+                    color: '#3B82F6',
+                    fillOpacity: 0.1
+                }
+            },
+            rectangle: {
+                shapeOptions: {
+                    color: '#3B82F6',
+                    fillOpacity: 0.1
+                }
+            },
+            circle: {
+                shapeOptions: {
+                    color: '#3B82F6',
+                    fillOpacity: 0.1
+                }
+            },
+            polyline: false,
+            marker: false,
+            circlemarker: false
+        },
+        edit: {
+            featureGroup: drawnItems,
+            remove: true
+        }
+    });
+    map.addControl(drawControl);
+
+    // Handle draw events
+    map.on(L.Draw.Event.CREATED, function(e) {
+        drawnItems.clearLayers();
+        drawnItems.addLayer(e.layer);
+
+        // Get bounds and search
+        if (e.layerType === 'circle') {
+            const center = e.layer.getLatLng();
+            const radius = e.layer.getRadius();
+            searchByRadius(center.lat, center.lng, radius);
+        } else {
+            const bounds = e.layer.getBounds();
+            searchByBbox(bounds);
+        }
+    });
+
+    map.on(L.Draw.Event.DELETED, function() {
+        closeResultsPanel();
+    });
+
+    // Building marker icon
+    const buildingIcon = L.divIcon({
+        className: 'building-marker',
+        iconSize: [12, 12],
+        iconAnchor: [6, 6],
+        popupAnchor: [0, -6]
+    });
+
+    // Load buildings in view
+    let loadTimeout;
+    function loadBuildingsInView() {
+        clearTimeout(loadTimeout);
+        loadTimeout = setTimeout(function() {
+            const bounds = map.getBounds();
+            const zoom = map.getZoom();
+
+            // Only load individual markers at higher zoom levels
+            if (zoom < 12) {
+                markers.clearLayers();
+                document.getElementById('visible-count').textContent = '0';
+                return;
+            }
+
+            const url = `/api/v1/geo/buildings/bbox/?min_lat=${bounds.getSouth()}&min_lng=${bounds.getWest()}&max_lat=${bounds.getNorth()}&max_lng=${bounds.getEast()}&limit=500`;
+
+            fetch(url)
+                .then(response => response.json())
+                .then(data => {
+                    markers.clearLayers();
+
+                    data.items.forEach(function(building) {
+                        if (building.latitude && building.longitude) {
+                            const marker = L.marker([building.latitude, building.longitude], {
+                                icon: buildingIcon
+                            });
+
+                            marker.on('click', function() {
+                                showBuildingPopup(building.egid, marker);
+                            });
+
+                            markers.addLayer(marker);
+                        }
+                    });
+
+                    document.getElementById('visible-count').textContent = data.count.toLocaleString();
+                })
+                .catch(err => console.error('Error loading buildings:', err));
+        }, 300);
+    }
+
+    map.on('moveend', loadBuildingsInView);
+    map.on('zoomend', loadBuildingsInView);
+
+    // Show building popup via HTMX
+    function showBuildingPopup(egid, marker) {
+        fetch(`/htmx/building-popup/${egid}/`)
+            .then(response => response.text())
+            .then(html => {
+                marker.bindPopup(html, {
+                    maxWidth: 300,
+                    className: 'building-popup'
+                }).openPopup();
+            });
+    }
+
+    // Search functions
+    function searchFromMap() {
+        const query = document.getElementById('map-search').value;
+        if (!query) return;
+
+        // Use Meilisearch API
+        fetch(`/api/v1/search/?q=${encodeURIComponent(query)}&limit=50`)
+            .then(response => response.json())
+            .then(data => {
+                showResultsPanel('Search Results', data.items || []);
+
+                // Add markers for results
+                markers.clearLayers();
+                const resultBounds = L.latLngBounds();
+
+                (data.items || []).forEach(function(building) {
+                    if (building.latitude && building.longitude) {
+                        const marker = L.marker([building.latitude, building.longitude], {
+                            icon: buildingIcon
+                        });
+
+                        marker.on('click', function() {
+                            showBuildingPopup(building.egid, marker);
+                        });
+
+                        markers.addLayer(marker);
+                        resultBounds.extend([building.latitude, building.longitude]);
+                    }
+                });
+
+                if (resultBounds.isValid()) {
+                    map.fitBounds(resultBounds, { padding: [50, 50] });
+                }
+            })
+            .catch(err => console.error('Search error:', err));
+    }
+
+    function searchByBbox(bounds) {
+        const url = `/api/v1/geo/buildings/bbox/?min_lat=${bounds.getSouth()}&min_lng=${bounds.getWest()}&max_lat=${bounds.getNorth()}&max_lng=${bounds.getEast()}&limit=100`;
+
+        fetch(url)
+            .then(response => response.json())
+            .then(data => {
+                showResultsPanel('Buildings in Area', data.items || []);
+
+                // Update markers
+                markers.clearLayers();
+                (data.items || []).forEach(function(building) {
+                    if (building.latitude && building.longitude) {
+                        const marker = L.marker([building.latitude, building.longitude], {
+                            icon: buildingIcon
+                        });
+
+                        marker.on('click', function() {
+                            showBuildingPopup(building.egid, marker);
+                        });
+
+                        markers.addLayer(marker);
+                    }
+                });
+            })
+            .catch(err => console.error('Bbox search error:', err));
+    }
+
+    function searchByRadius(lat, lng, radius) {
+        const url = `/api/v1/geo/buildings/radius/?lat=${lat}&lng=${lng}&radius=${Math.round(radius)}&limit=100`;
+
+        fetch(url)
+            .then(response => response.json())
+            .then(data => {
+                showResultsPanel('Buildings in Radius', data.items || []);
+
+                // Update markers
+                markers.clearLayers();
+                (data.items || []).forEach(function(building) {
+                    if (building.latitude && building.longitude) {
+                        const marker = L.marker([building.latitude, building.longitude], {
+                            icon: buildingIcon
+                        });
+
+                        marker.on('click', function() {
+                            showBuildingPopup(building.egid, marker);
+                        });
+
+                        markers.addLayer(marker);
+                    }
+                });
+            })
+            .catch(err => console.error('Radius search error:', err));
+    }
+
+    // Results panel
+    function showResultsPanel(title, buildings) {
+        const panel = document.getElementById('results-panel');
+        const titleEl = document.getElementById('results-title');
+        const countEl = document.getElementById('results-count');
+        const listEl = document.getElementById('results-list');
+
+        titleEl.textContent = title;
+        countEl.textContent = `(${buildings.length})`;
+
+        if (buildings.length === 0) {
+            listEl.innerHTML = '<p class="text-gray-500 text-sm p-2">No buildings found</p>';
+        } else {
+            listEl.innerHTML = buildings.map(b => `
+                <a href="/building/${b.egid}/"
+                   class="block p-2 rounded hover:bg-gray-50 transition-colors"
+                   onmouseover="highlightMarker(${b.egid}, ${b.latitude}, ${b.longitude})">
+                    <div class="font-medium text-sm text-gray-900">${b.full_address || 'Building ' + b.egid}</div>
+                    <div class="text-xs text-gray-500">${b.municipality_name}, ${b.canton} &middot; EGID: ${b.egid}</div>
+                </a>
+            `).join('');
+        }
+
+        panel.classList.remove('hidden');
+    }
+
+    function closeResultsPanel() {
+        document.getElementById('results-panel').classList.add('hidden');
+        drawnItems.clearLayers();
+        loadBuildingsInView();
+    }
+
+    function highlightMarker(egid, lat, lng) {
+        if (lat && lng) {
+            map.panTo([lat, lng]);
+        }
+    }
+
+    // Search on Enter key
+    document.getElementById('map-search').addEventListener('keydown', function(e) {
+        if (e.key === 'Enter') {
+            e.preventDefault();
+            searchFromMap();
+        }
+    });
+
+    // Initial load
+    loadBuildingsInView();
+</script>
+{% endblock %}

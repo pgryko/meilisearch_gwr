@@ -1,0 +1,193 @@
+{% extends "base.html" %}
+
+{% block title %}GWR - Swiss Building Registry{% endblock %}
+
+{% block main_class %}{% endblock %}
+
+{% block content %}
+<div class="min-h-screen bg-gradient-to-br from-gray-50 to-gray-100">
+    <!-- Hero Section -->
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-16">
+        <div class="text-center">
+            <h1 class="text-4xl font-extrabold text-gray-900 sm:text-5xl md:text-6xl">
+                Swiss Building Registry
+            </h1>
+            <p class="mt-3 max-w-md mx-auto text-base text-gray-500 sm:text-lg md:mt-5 md:text-xl md:max-w-3xl">
+                Search and explore over 3 million buildings from the Federal Register of Buildings and Dwellings (GWR/RegBL).
+            </p>
+
+            <!-- Quick Search -->
+            <div class="mt-10 max-w-xl mx-auto">
+                <form action="{% url 'search' %}" method="get" class="flex gap-3">
+                    <div class="flex-1 relative">
+                        <input type="text"
+                               name="q"
+                               placeholder="Search by address, EGID, or location..."
+                               class="w-full px-4 py-3 border border-gray-300 rounded-lg shadow-sm focus:ring-2 focus:ring-blue-500 focus:border-blue-500 text-lg"
+                               autocomplete="off">
+                    </div>
+                    <button type="submit"
+                            class="px-6 py-3 bg-blue-600 text-white font-medium rounded-lg hover:bg-blue-700 focus:ring-2 focus:ring-blue-500 focus:ring-offset-2 transition-colors">
+                        Search
+                    </button>
+                </form>
+            </div>
+        </div>
+
+        <!-- Stats Cards -->
+        <div class="mt-16 grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-4">
+            <div class="bg-white overflow-hidden shadow rounded-lg">
+                <div class="p-5">
+                    <div class="flex items-center">
+                        <div class="flex-shrink-0">
+                            <svg class="h-6 w-6 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                      d="M19 21V5a2 2 0 00-2-2H7a2 2 0 00-2 2v16m14 0h2m-2 0h-5m-9 0H3m2 0h5M9 7h1m-1 4h1m4-4h1m-1 4h1m-5 10v-5a1 1 0 011-1h2a1 1 0 011 1v5m-4 0h4"/>
+                            </svg>
+                        </div>
+                        <div class="ml-5 w-0 flex-1">
+                            <dl>
+                                <dt class="text-sm font-medium text-gray-500 truncate">Buildings</dt>
+                                <dd class="text-lg font-semibold text-gray-900"
+                                    hx-get="{% url 'api_stats' %}?stat=buildings"
+                                    hx-trigger="load"
+                                    hx-swap="innerHTML">
+                                    <span class="spinner"></span>
+                                </dd>
+                            </dl>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="bg-white overflow-hidden shadow rounded-lg">
+                <div class="p-5">
+                    <div class="flex items-center">
+                        <div class="flex-shrink-0">
+                            <svg class="h-6 w-6 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                      d="M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0h6"/>
+                            </svg>
+                        </div>
+                        <div class="ml-5 w-0 flex-1">
+                            <dl>
+                                <dt class="text-sm font-medium text-gray-500 truncate">Dwellings</dt>
+                                <dd class="text-lg font-semibold text-gray-900"
+                                    hx-get="{% url 'api_stats' %}?stat=dwellings"
+                                    hx-trigger="load"
+                                    hx-swap="innerHTML">
+                                    <span class="spinner"></span>
+                                </dd>
+                            </dl>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="bg-white overflow-hidden shadow rounded-lg">
+                <div class="p-5">
+                    <div class="flex items-center">
+                        <div class="flex-shrink-0">
+                            <svg class="h-6 w-6 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                      d="M17.657 16.657L13.414 20.9a1.998 1.998 0 01-2.827 0l-4.244-4.243a8 8 0 1111.314 0z"/>
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                      d="M15 11a3 3 0 11-6 0 3 3 0 016 0z"/>
+                            </svg>
+                        </div>
+                        <div class="ml-5 w-0 flex-1">
+                            <dl>
+                                <dt class="text-sm font-medium text-gray-500 truncate">Entrances</dt>
+                                <dd class="text-lg font-semibold text-gray-900"
+                                    hx-get="{% url 'api_stats' %}?stat=entrances"
+                                    hx-trigger="load"
+                                    hx-swap="innerHTML">
+                                    <span class="spinner"></span>
+                                </dd>
+                            </dl>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="bg-white overflow-hidden shadow rounded-lg">
+                <div class="p-5">
+                    <div class="flex items-center">
+                        <div class="flex-shrink-0">
+                            <svg class="h-6 w-6 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                      d="M9 20l-5.447-2.724A1 1 0 013 16.382V5.618a1 1 0 011.447-.894L9 7m0 13l6-3m-6 3V7m6 10l4.553 2.276A1 1 0 0021 18.382V7.618a1 1 0 00-.553-.894L15 4m0 13V4m0 0L9 7"/>
+                            </svg>
+                        </div>
+                        <div class="ml-5 w-0 flex-1">
+                            <dl>
+                                <dt class="text-sm font-medium text-gray-500 truncate">Cantons</dt>
+                                <dd class="text-lg font-semibold text-gray-900">26</dd>
+                            </dl>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Features -->
+        <div class="mt-16">
+            <div class="grid grid-cols-1 gap-8 md:grid-cols-3">
+                <div class="text-center">
+                    <div class="flex justify-center">
+                        <div class="p-3 bg-blue-100 rounded-lg">
+                            <svg class="h-8 w-8 text-blue-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                      d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/>
+                            </svg>
+                        </div>
+                    </div>
+                    <h3 class="mt-4 text-lg font-medium text-gray-900">Fast Search</h3>
+                    <p class="mt-2 text-gray-500">
+                        Instant full-text search powered by Meilisearch. Find buildings by address, location, or EGID.
+                    </p>
+                    <a href="{% url 'search' %}" class="mt-3 inline-block text-blue-600 hover:text-blue-800">
+                        Try search &rarr;
+                    </a>
+                </div>
+
+                <div class="text-center">
+                    <div class="flex justify-center">
+                        <div class="p-3 bg-green-100 rounded-lg">
+                            <svg class="h-8 w-8 text-green-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                      d="M9 20l-5.447-2.724A1 1 0 013 16.382V5.618a1 1 0 011.447-.894L9 7m0 13l6-3m-6 3V7m6 10l4.553 2.276A1 1 0 0021 18.382V7.618a1 1 0 00-.553-.894L15 4m0 13V4m0 0L9 7"/>
+                            </svg>
+                        </div>
+                    </div>
+                    <h3 class="mt-4 text-lg font-medium text-gray-900">Interactive Map</h3>
+                    <p class="mt-2 text-gray-500">
+                        Explore buildings on an interactive map. Draw areas to search, view clusters, and more.
+                    </p>
+                    <a href="{% url 'map' %}" class="mt-3 inline-block text-green-600 hover:text-green-800">
+                        Open map &rarr;
+                    </a>
+                </div>
+
+                <div class="text-center">
+                    <div class="flex justify-center">
+                        <div class="p-3 bg-purple-100 rounded-lg">
+                            <svg class="h-8 w-8 text-purple-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                      d="M10 20l4-16m4 4l4 4-4 4M6 16l-4-4 4-4"/>
+                            </svg>
+                        </div>
+                    </div>
+                    <h3 class="mt-4 text-lg font-medium text-gray-900">REST API</h3>
+                    <p class="mt-2 text-gray-500">
+                        Full API access with filtering, geo-queries, and search. Perfect for developers.
+                    </p>
+                    <a href="/api/v1/docs" target="_blank" class="mt-3 inline-block text-purple-600 hover:text-purple-800">
+                        View API docs &rarr;
+                    </a>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
