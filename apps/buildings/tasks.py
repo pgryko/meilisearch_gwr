@@ -43,7 +43,7 @@ def import_gwr_data(self, skip_download: bool = False, sqlite_path: str | None =
 
     except Exception as exc:
         logger.exception("GWR import task failed")
-        raise self.retry(exc=exc)
+        raise self.retry(exc=exc) from exc
 
 
 @shared_task

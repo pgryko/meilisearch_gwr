@@ -36,7 +36,7 @@ def reindex_all_buildings(self, batch_size: int = 5000):
 
     except Exception as exc:
         logger.exception("Reindex task failed")
-        raise self.retry(exc=exc)
+        raise self.retry(exc=exc) from exc
 
 
 @shared_task(bind=True, max_retries=3, default_retry_delay=30)
@@ -68,7 +68,7 @@ def index_building(self, egid: int):
         return {"status": "not_found"}
     except Exception as exc:
         logger.exception(f"Failed to index building {egid}")
-        raise self.retry(exc=exc)
+        raise self.retry(exc=exc) from exc
 
 
 @shared_task(bind=True, max_retries=3, default_retry_delay=30)
@@ -95,7 +95,7 @@ def delete_building_from_index(self, egid: int):
 
     except Exception as exc:
         logger.exception(f"Failed to delete building {egid} from index")
-        raise self.retry(exc=exc)
+        raise self.retry(exc=exc) from exc
 
 
 @shared_task

@@ -4,8 +4,9 @@ Tests for Search API endpoints.
 TDD: Write tests first, then implement the API endpoints.
 """
 
+from unittest.mock import patch
+
 import pytest
-from unittest.mock import patch, MagicMock
 from django.test import Client
 
 pytestmark = pytest.mark.django_db
@@ -50,7 +51,9 @@ class TestSearchEndpoint:
             "limit": 20,
         }
 
-        response = client.get("/api/v1/search/buildings/?q=strasse&canton=ZH&status_code=1004")
+        response = client.get(
+            "/api/v1/search/buildings/?q=strasse&canton=ZH&status_code=1004"
+        )
 
         assert response.status_code == 200
         mock_search.assert_called_once()

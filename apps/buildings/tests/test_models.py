@@ -4,8 +4,9 @@ Tests for Building, Entrance, Dwelling, and Code models.
 TDD: Write tests first, then implement the models.
 """
 
-import pytest
 from decimal import Decimal
+
+import pytest
 
 # Tests are designed to run without PostGIS - model logic only
 pytestmark = pytest.mark.django_db
@@ -70,7 +71,7 @@ class TestBuildingModel:
         """Test energy-related fields."""
         building = building_factory(
             heating_system_1_code=7410,  # Heat pump
-            energy_source_1_code=7511,   # Ambient heat
+            energy_source_1_code=7511,  # Ambient heat
         )
 
         assert building.heating_system_1_code == 7410
@@ -129,7 +130,9 @@ class TestEntranceModel:
         result = str(entrance)
         assert "Bahnhofstrasse" in result or "1" in result
 
-    def test_entrance_unique_together_egid_edid(self, entrance_factory, building_factory):
+    def test_entrance_unique_together_egid_edid(
+        self, entrance_factory, building_factory
+    ):
         """Test that (building, edid) must be unique."""
         building = building_factory()
         entrance_factory(building=building, edid=0)
@@ -193,7 +196,9 @@ class TestDwellingModel:
         # Should contain some identifying info
         assert "12345678" in result or "1" in result
 
-    def test_dwelling_unique_together_egid_ewid(self, dwelling_factory, building_factory):
+    def test_dwelling_unique_together_egid_ewid(
+        self, dwelling_factory, building_factory
+    ):
         """Test that (building, ewid) must be unique."""
         building = building_factory()
         dwelling_factory(building=building, ewid=1)
@@ -201,7 +206,9 @@ class TestDwellingModel:
         with pytest.raises(Exception):  # IntegrityError
             dwelling_factory(building=building, ewid=1)
 
-    def test_dwelling_optional_entrance_reference(self, dwelling_factory, building_factory):
+    def test_dwelling_optional_entrance_reference(
+        self, dwelling_factory, building_factory
+    ):
         """Test dwelling can reference an entrance."""
         building = building_factory()
         dwelling = dwelling_factory(building=building, edid=0)

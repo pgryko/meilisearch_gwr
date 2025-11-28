@@ -5,7 +5,7 @@ Management command for reindexing buildings in Meilisearch.
 import logging
 import time
 
-from django.core.management.base import BaseCommand, CommandError
+from django.core.management.base import BaseCommand
 
 logger = logging.getLogger(__name__)
 
@@ -76,7 +76,9 @@ class Command(BaseCommand):
             return
 
         # Run full reindex
-        self.stdout.write(f"Starting reindex with batch size {options['batch_size']}...")
+        self.stdout.write(
+            f"Starting reindex with batch size {options['batch_size']}..."
+        )
         start_time = time.time()
 
         result = indexer.reindex_all(batch_size=options["batch_size"])
@@ -97,9 +99,7 @@ class Command(BaseCommand):
 
         task = reindex_all_buildings.delay(batch_size=options["batch_size"])
 
-        self.stdout.write(
-            self.style.SUCCESS(f"Reindex task queued with ID: {task.id}")
-        )
+        self.stdout.write(self.style.SUCCESS(f"Reindex task queued with ID: {task.id}"))
         self.stdout.write("Check Celery logs for progress.")
 
     def _show_stats(self, indexer):
@@ -123,7 +123,9 @@ class Command(BaseCommand):
         """Clear all documents from index."""
         self.stdout.write("Clearing all documents from index...")
 
-        confirm = input("Are you sure? This will delete all indexed documents. (yes/no): ")
+        confirm = input(
+            "Are you sure? This will delete all indexed documents. (yes/no): "
+        )
         if confirm.lower() != "yes":
             self.stdout.write("Cancelled.")
             return

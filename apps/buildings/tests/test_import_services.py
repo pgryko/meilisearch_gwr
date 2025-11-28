@@ -4,14 +4,14 @@ Tests for GWR data import services.
 TDD: Write tests first, then implement the import services.
 """
 
-import pytest
-import tempfile
-import zipfile
 import sqlite3
-from pathlib import Path
-from decimal import Decimal
+import zipfile
 from datetime import date
-from unittest.mock import patch, MagicMock
+from decimal import Decimal
+from pathlib import Path
+from unittest.mock import MagicMock, patch
+
+import pytest
 
 pytestmark = pytest.mark.django_db
 
@@ -562,8 +562,8 @@ class TestGWRLoader:
 
     def test_load_building_creates_record(self, sample_building_data):
         """Test that loading a building creates a database record."""
-        from apps.buildings.services.importer import GWRLoader
         from apps.buildings.models import Building
+        from apps.buildings.services.importer import GWRLoader
 
         loader = GWRLoader()
         loader.load_buildings([sample_building_data])
@@ -574,8 +574,8 @@ class TestGWRLoader:
 
     def test_load_building_upsert_updates_existing(self, sample_building_data):
         """Test that loading updates existing buildings."""
-        from apps.buildings.services.importer import GWRLoader
         from apps.buildings.models import Building
+        from apps.buildings.services.importer import GWRLoader
 
         # Create initial building
         loader = GWRLoader()
@@ -589,10 +589,12 @@ class TestGWRLoader:
         assert building.construction_year == 2010
         assert Building.objects.filter(egid=99999999).count() == 1
 
-    def test_load_entrance_creates_record(self, sample_building_data, sample_entrance_data):
+    def test_load_entrance_creates_record(
+        self, sample_building_data, sample_entrance_data
+    ):
         """Test that loading an entrance creates a database record."""
-        from apps.buildings.services.importer import GWRLoader
         from apps.buildings.models import Entrance
+        from apps.buildings.services.importer import GWRLoader
 
         loader = GWRLoader()
         loader.load_buildings([sample_building_data])
@@ -601,10 +603,12 @@ class TestGWRLoader:
         entrance = Entrance.objects.get(building_id=99999999, edid=0)
         assert entrance.street_name == "Test Street"
 
-    def test_load_dwelling_creates_record(self, sample_building_data, sample_dwelling_data):
+    def test_load_dwelling_creates_record(
+        self, sample_building_data, sample_dwelling_data
+    ):
         """Test that loading a dwelling creates a database record."""
-        from apps.buildings.services.importer import GWRLoader
         from apps.buildings.models import Dwelling
+        from apps.buildings.services.importer import GWRLoader
 
         loader = GWRLoader()
         loader.load_buildings([sample_building_data])
@@ -615,8 +619,8 @@ class TestGWRLoader:
 
     def test_load_code_creates_record(self, sample_code_data):
         """Test that loading a code creates a database record."""
-        from apps.buildings.services.importer import GWRLoader
         from apps.buildings.models import Code
+        from apps.buildings.services.importer import GWRLoader
 
         loader = GWRLoader()
         loader.load_codes([sample_code_data])
@@ -626,8 +630,8 @@ class TestGWRLoader:
 
     def test_load_buildings_bulk(self, sample_building_data):
         """Test bulk loading of buildings."""
-        from apps.buildings.services.importer import GWRLoader
         from apps.buildings.models import Building
+        from apps.buildings.services.importer import GWRLoader
 
         # Create multiple buildings
         buildings = []
@@ -653,10 +657,12 @@ class TestGWRLoader:
         assert "updated" in result
         assert "errors" in result
 
-    def test_load_entrances_delete_recreate(self, sample_building_data, sample_entrance_data):
+    def test_load_entrances_delete_recreate(
+        self, sample_building_data, sample_entrance_data
+    ):
         """Test that load_entrances uses delete-recreate pattern efficiently."""
-        from apps.buildings.services.importer import GWRLoader
         from apps.buildings.models import Entrance
+        from apps.buildings.services.importer import GWRLoader
 
         loader = GWRLoader()
         loader.load_buildings([sample_building_data])
@@ -678,10 +684,12 @@ class TestGWRLoader:
         assert result["updated"] == 1
         assert result["created"] == 0
 
-    def test_load_entrances_multiple_for_building(self, sample_building_data, sample_entrance_data):
+    def test_load_entrances_multiple_for_building(
+        self, sample_building_data, sample_entrance_data
+    ):
         """Test that all entrances for a building are replaced together."""
-        from apps.buildings.services.importer import GWRLoader
         from apps.buildings.models import Entrance
+        from apps.buildings.services.importer import GWRLoader
 
         loader = GWRLoader()
         loader.load_buildings([sample_building_data])
@@ -700,10 +708,12 @@ class TestGWRLoader:
         assert Entrance.objects.filter(building_id=99999999, edid=0).exists()
         assert not Entrance.objects.filter(building_id=99999999, edid=1).exists()
 
-    def test_load_dwellings_delete_recreate(self, sample_building_data, sample_dwelling_data):
+    def test_load_dwellings_delete_recreate(
+        self, sample_building_data, sample_dwelling_data
+    ):
         """Test that load_dwellings uses delete-recreate pattern efficiently."""
-        from apps.buildings.services.importer import GWRLoader
         from apps.buildings.models import Dwelling
+        from apps.buildings.services.importer import GWRLoader
 
         loader = GWRLoader()
         loader.load_buildings([sample_building_data])
@@ -725,10 +735,12 @@ class TestGWRLoader:
         assert result["updated"] == 1
         assert result["created"] == 0
 
-    def test_load_dwellings_multiple_for_building(self, sample_building_data, sample_dwelling_data):
+    def test_load_dwellings_multiple_for_building(
+        self, sample_building_data, sample_dwelling_data
+    ):
         """Test that all dwellings for a building are replaced together."""
-        from apps.buildings.services.importer import GWRLoader
         from apps.buildings.models import Dwelling
+        from apps.buildings.services.importer import GWRLoader
 
         loader = GWRLoader()
         loader.load_buildings([sample_building_data])
@@ -752,7 +764,7 @@ class TestGWRLoader:
 
         loader = GWRLoader()
         loader.load_buildings([sample_building_data])
-        
+
         result = loader.load_entrances([])
         assert result["created"] == 0
         assert result["updated"] == 0
@@ -764,7 +776,7 @@ class TestGWRLoader:
 
         loader = GWRLoader()
         loader.load_buildings([sample_building_data])
-        
+
         result = loader.load_dwellings([])
         assert result["created"] == 0
         assert result["updated"] == 0
@@ -776,8 +788,11 @@ class TestGWRImportOrchestrator:
 
     def test_full_import_workflow(self, tmp_path):
         """Test complete import workflow with mocked download."""
-        from apps.buildings.services.importer import GWRImportOrchestrator, DownloadResult
-        from apps.buildings.models import Building, Entrance, Dwelling, Code
+        from apps.buildings.models import Building
+        from apps.buildings.services.importer import (
+            DownloadResult,
+            GWRImportOrchestrator,
+        )
 
         # Create a test SQLite database
         db_path = tmp_path / "test_gwr.sqlite"
@@ -789,7 +804,9 @@ class TestGWRImportOrchestrator:
             zf.write(db_path, "data.sqlite")
 
         # Mock the download to return our test ZIP
-        with patch("apps.buildings.services.importer.GWRDownloader.download") as mock_download:
+        with patch(
+            "apps.buildings.services.importer.GWRDownloader.download"
+        ) as mock_download:
             mock_download.return_value = DownloadResult(
                 path=zip_path,
                 downloaded=True,
@@ -806,9 +823,13 @@ class TestGWRImportOrchestrator:
 
     def test_import_handles_download_failure(self, tmp_path):
         """Test that import handles download failures gracefully."""
-        from apps.buildings.services.importer import GWRImportOrchestrator, GWRImportError
+        from apps.buildings.services.importer import (
+            GWRImportOrchestrator,
+        )
 
-        with patch("apps.buildings.services.importer.GWRDownloader.download") as mock_download:
+        with patch(
+            "apps.buildings.services.importer.GWRDownloader.download"
+        ) as mock_download:
             mock_download.side_effect = Exception("Network error")
 
             orchestrator = GWRImportOrchestrator(work_dir=tmp_path)
@@ -819,7 +840,10 @@ class TestGWRImportOrchestrator:
 
     def test_import_cleans_up_temp_files(self, tmp_path):
         """Test that import cleans up temporary files."""
-        from apps.buildings.services.importer import GWRImportOrchestrator, DownloadResult
+        from apps.buildings.services.importer import (
+            DownloadResult,
+            GWRImportOrchestrator,
+        )
 
         db_path = tmp_path / "test_gwr.sqlite"
         _create_minimal_gwr_db(db_path)
@@ -828,7 +852,9 @@ class TestGWRImportOrchestrator:
         with zipfile.ZipFile(zip_path, "w") as zf:
             zf.write(db_path, "data.sqlite")
 
-        with patch("apps.buildings.services.importer.GWRDownloader.download") as mock_download:
+        with patch(
+            "apps.buildings.services.importer.GWRDownloader.download"
+        ) as mock_download:
             mock_download.return_value = DownloadResult(
                 path=zip_path,
                 downloaded=True,
@@ -841,10 +867,15 @@ class TestGWRImportOrchestrator:
 
     def test_import_skips_when_etag_matches(self, tmp_path):
         """Test that import skips when ETag matches (no change)."""
-        from apps.buildings.services.importer import GWRImportOrchestrator, DownloadResult
+        from apps.buildings.services.importer import (
+            DownloadResult,
+            GWRImportOrchestrator,
+        )
 
         # Mock the download to return not downloaded (ETag match)
-        with patch("apps.buildings.services.importer.GWRDownloader.download") as mock_download:
+        with patch(
+            "apps.buildings.services.importer.GWRDownloader.download"
+        ) as mock_download:
             mock_download.return_value = DownloadResult(
                 path=tmp_path / "cached.zip",
                 downloaded=False,
@@ -864,8 +895,11 @@ class TestGWRImportOrchestrator:
 
     def test_import_force_download_ignores_etag(self, tmp_path):
         """Test that force_download forces re-import even with ETag."""
-        from apps.buildings.services.importer import GWRImportOrchestrator, DownloadResult
         from apps.buildings.models import Building
+        from apps.buildings.services.importer import (
+            DownloadResult,
+            GWRImportOrchestrator,
+        )
 
         db_path = tmp_path / "test_gwr.sqlite"
         _create_minimal_gwr_db(db_path)
@@ -874,7 +908,9 @@ class TestGWRImportOrchestrator:
         with zipfile.ZipFile(zip_path, "w") as zf:
             zf.write(db_path, "data.sqlite")
 
-        with patch("apps.buildings.services.importer.GWRDownloader.download") as mock_download:
+        with patch(
+            "apps.buildings.services.importer.GWRDownloader.download"
+        ) as mock_download:
             mock_download.return_value = DownloadResult(
                 path=zip_path,
                 downloaded=True,

@@ -9,7 +9,6 @@ using pyproj for accurate geodetic calculations.
 """
 
 from functools import lru_cache
-from typing import Union
 
 from pyproj import CRS, Transformer
 
@@ -36,7 +35,7 @@ WGS84_LAT_MIN = 45.8
 WGS84_LAT_MAX = 47.9
 
 
-def _to_float(value: Union[str, float, int]) -> float:
+def _to_float(value: str | float | int) -> float:
     """Convert value to float, handling string inputs from SQLite."""
     if value is None:
         raise ValueError("Coordinate value cannot be None")
@@ -44,8 +43,8 @@ def _to_float(value: Union[str, float, int]) -> float:
 
 
 def lv95_to_wgs84(
-    east: Union[str, float, int],
-    north: Union[str, float, int],
+    east: str | float | int,
+    north: str | float | int,
 ) -> tuple[float, float]:
     """
     Convert Swiss LV95 coordinates to WGS84.
@@ -69,8 +68,8 @@ def lv95_to_wgs84(
 
 
 def wgs84_to_lv95(
-    lng: Union[str, float, int],
-    lat: Union[str, float, int],
+    lng: str | float | int,
+    lat: str | float | int,
 ) -> tuple[float, float]:
     """
     Convert WGS84 coordinates to Swiss LV95.
@@ -94,8 +93,8 @@ def wgs84_to_lv95(
 
 
 def is_valid_lv95(
-    east: Union[str, float, int, None],
-    north: Union[str, float, int, None],
+    east: str | float | int | None,
+    north: str | float | int | None,
 ) -> bool:
     """
     Check if coordinates are valid Swiss LV95 coordinates.
@@ -123,8 +122,8 @@ def is_valid_lv95(
 
 
 def is_valid_wgs84_switzerland(
-    lng: Union[str, float, int, None],
-    lat: Union[str, float, int, None],
+    lng: str | float | int | None,
+    lat: str | float | int | None,
 ) -> bool:
     """
     Check if WGS84 coordinates are within Switzerland.
@@ -162,8 +161,8 @@ def lv95_to_wgs84_cached(east: float, north: float) -> tuple[float, float]:
 
 
 def transform_building_coordinates(
-    gkode: Union[str, float, None],
-    gkodn: Union[str, float, None],
+    gkode: str | float | None,
+    gkodn: str | float | None,
 ) -> tuple[float, float] | None:
     """
     Transform GWR building coordinates to WGS84.

@@ -4,33 +4,32 @@ Django Ninja schemas for the Buildings API.
 
 from datetime import date
 from decimal import Decimal
-from typing import Optional
 
-from ninja import FilterSchema, Schema, Field
+from ninja import Field, FilterSchema, Schema
 from pydantic import ConfigDict
 
 
 class CoordinatesSchema(Schema):
     """Coordinate pair in WGS84."""
 
-    latitude: Optional[float] = None
-    longitude: Optional[float] = None
+    latitude: float | None = None
+    longitude: float | None = None
 
 
 class LV95CoordinatesSchema(Schema):
     """Coordinate pair in LV95 (Swiss national system)."""
 
-    east: Optional[Decimal] = None
-    north: Optional[Decimal] = None
+    east: Decimal | None = None
+    north: Decimal | None = None
 
 
 class AddressSchema(Schema):
     """Building address from entrance."""
 
-    street_name: Optional[str] = None
-    house_number: Optional[str] = None
-    postal_code: Optional[str] = None
-    postal_locality: Optional[str] = None
+    street_name: str | None = None
+    house_number: str | None = None
+    postal_code: str | None = None
+    postal_locality: str | None = None
 
 
 class EntranceSchema(Schema):
@@ -39,15 +38,15 @@ class EntranceSchema(Schema):
     model_config = ConfigDict(from_attributes=True)
 
     edid: int
-    egaid: Optional[int] = None
-    street_name: Optional[str] = None
-    house_number: Optional[str] = None
-    postal_code: Optional[str] = None
-    postal_locality: Optional[str] = None
-    coord_east_lv95: Optional[Decimal] = None
-    coord_north_lv95: Optional[Decimal] = None
-    longitude: Optional[float] = None
-    latitude: Optional[float] = None
+    egaid: int | None = None
+    street_name: str | None = None
+    house_number: str | None = None
+    postal_code: str | None = None
+    postal_locality: str | None = None
+    coord_east_lv95: Decimal | None = None
+    coord_north_lv95: Decimal | None = None
+    longitude: float | None = None
+    latitude: float | None = None
     is_official_address: bool
 
 
@@ -57,16 +56,16 @@ class DwellingSchema(Schema):
     model_config = ConfigDict(from_attributes=True)
 
     ewid: int
-    edid: Optional[int] = None
-    dwelling_number: Optional[str] = None
-    physical_dwelling_number: Optional[str] = None
-    floor_code: Optional[int] = None
+    edid: int | None = None
+    dwelling_number: str | None = None
+    physical_dwelling_number: str | None = None
+    floor_code: int | None = None
     status_code: int
-    area_m2: Optional[int] = None
-    room_count: Optional[int] = None
-    kitchen_type_code: Optional[int] = None
-    construction_year: Optional[int] = None
-    is_multi_dwelling: Optional[bool] = None
+    area_m2: int | None = None
+    room_count: int | None = None
+    kitchen_type_code: int | None = None
+    construction_year: int | None = None
+    is_multi_dwelling: bool | None = None
 
 
 class BuildingBaseSchema(Schema):
@@ -80,62 +79,62 @@ class BuildingBaseSchema(Schema):
     municipality_name: str
     status_code: int
     category_code: int
-    construction_year: Optional[int] = None
+    construction_year: int | None = None
 
 
 class BuildingListSchema(BuildingBaseSchema):
     """Schema for building list responses."""
 
-    full_address: Optional[str] = None
-    dwelling_count: Optional[int] = None
+    full_address: str | None = None
+    dwelling_count: int | None = None
 
 
 class BuildingDetailSchema(BuildingBaseSchema):
     """Detailed building schema for single building retrieval."""
 
-    egrid: Optional[str] = None
-    class_code: Optional[int] = None
-    construction_month: Optional[int] = None
-    construction_period_code: Optional[int] = None
-    demolition_year: Optional[int] = None
-    area_m2: Optional[int] = None
-    volume_m3: Optional[int] = None
-    floors: Optional[int] = None
-    dwelling_count: Optional[int] = None
-    heating_system_1_code: Optional[int] = None
-    energy_source_1_code: Optional[int] = None
-    heating_system_2_code: Optional[int] = None
-    energy_source_2_code: Optional[int] = None
-    hot_water_system_1_code: Optional[int] = None
-    hot_water_energy_1_code: Optional[int] = None
+    egrid: str | None = None
+    class_code: int | None = None
+    construction_month: int | None = None
+    construction_period_code: int | None = None
+    demolition_year: int | None = None
+    area_m2: int | None = None
+    volume_m3: int | None = None
+    floors: int | None = None
+    dwelling_count: int | None = None
+    heating_system_1_code: int | None = None
+    energy_source_1_code: int | None = None
+    heating_system_2_code: int | None = None
+    energy_source_2_code: int | None = None
+    hot_water_system_1_code: int | None = None
+    hot_water_energy_1_code: int | None = None
     export_date: date
 
     # Nested schemas
-    address: Optional[AddressSchema] = None
-    coordinates: Optional[CoordinatesSchema] = None
+    address: AddressSchema | None = None
+    coordinates: CoordinatesSchema | None = None
 
     # Optional includes
-    entrances: Optional[list[EntranceSchema]] = None
-    dwellings: Optional[list[DwellingSchema]] = None
+    entrances: list[EntranceSchema] | None = None
+    dwellings: list[DwellingSchema] | None = None
 
 
 class BuildingFilterSchema(FilterSchema):
     """Filter schema for building list queries."""
 
-    canton: Optional[str] = Field(None, q="canton")
-    municipality_id: Optional[int] = Field(None, q="municipality_id")
-    status_code: Optional[int] = Field(None, q="status_code")
-    category_code: Optional[int] = Field(None, q="category_code")
-    heating_system_1_code: Optional[int] = Field(None, q="heating_system_1_code")
-    energy_source_1_code: Optional[int] = Field(None, q="energy_source_1_code")
-    construction_year_min: Optional[int] = Field(None, q="construction_year__gte")
-    construction_year_max: Optional[int] = Field(None, q="construction_year__lte")
-    area_min: Optional[int] = Field(None, q="area_m2__gte")
-    area_max: Optional[int] = Field(None, q="area_m2__lte")
-    floors_min: Optional[int] = Field(None, q="floors__gte")
-    floors_max: Optional[int] = Field(None, q="floors__lte")
-    dwelling_count_min: Optional[int] = Field(None, q="dwelling_count__gte")
-    dwelling_count_max: Optional[int] = Field(None, q="dwelling_count__lte")
+    canton: str | None = Field(None, q="canton")
+    municipality_id: int | None = Field(None, q="municipality_id")
+    status_code: int | None = Field(None, q="status_code")
+    category_code: int | None = Field(None, q="category_code")
+    heating_system_1_code: int | None = Field(None, q="heating_system_1_code")
+    energy_source_1_code: int | None = Field(None, q="energy_source_1_code")
+    construction_year_min: int | None = Field(None, q="construction_year__gte")
+    construction_year_max: int | None = Field(None, q="construction_year__lte")
+    area_min: int | None = Field(None, q="area_m2__gte")
+    area_max: int | None = Field(None, q="area_m2__lte")
+    floors_min: int | None = Field(None, q="floors__gte")
+    floors_max: int | None = Field(None, q="floors__lte")
+    dwelling_count_min: int | None = Field(None, q="dwelling_count__gte")
+    dwelling_count_max: int | None = Field(None, q="dwelling_count__lte")
 
 
 class PaginatedResponseSchema(Schema):
@@ -163,21 +162,21 @@ class CodeSchema(Schema):
 
     code_type: str
     code_value: int
-    description_de: Optional[str] = None
-    description_short_de: Optional[str] = None
-    description_fr: Optional[str] = None
-    description_short_fr: Optional[str] = None
-    description_it: Optional[str] = None
-    description_short_it: Optional[str] = None
+    description_de: str | None = None
+    description_short_de: str | None = None
+    description_fr: str | None = None
+    description_short_fr: str | None = None
+    description_it: str | None = None
+    description_short_it: str | None = None
 
 
 class BuildingStatsSchema(Schema):
     """Building statistics response."""
 
     total_buildings: int
-    by_canton: Optional[dict[str, int]] = None
-    by_status: Optional[dict[int, int]] = None
-    by_category: Optional[dict[int, int]] = None
+    by_canton: dict[str, int] | None = None
+    by_status: dict[int, int] | None = None
+    by_category: dict[int, int] | None = None
 
 
 class ErrorSchema(Schema):

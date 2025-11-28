@@ -4,10 +4,10 @@ Tests for Geodata API endpoints.
 TDD: Write tests first, then implement the API endpoints.
 """
 
-import pytest
-from unittest.mock import patch
-from django.test import Client
 from decimal import Decimal
+
+import pytest
+from django.test import Client
 
 pytestmark = pytest.mark.django_db
 
@@ -177,9 +177,7 @@ class TestNearestBuildingEndpoint:
         building_factory(egid=2, latitude=47.378, longitude=8.541)  # Closer
         building_factory(egid=3, latitude=47.5, longitude=8.8)  # Far
 
-        response = client.get(
-            "/api/v1/geo/buildings/nearest/?lat=47.3785&lng=8.5415"
-        )
+        response = client.get("/api/v1/geo/buildings/nearest/?lat=47.3785&lng=8.5415")
 
         assert response.status_code == 200
         data = response.json()
@@ -278,4 +276,5 @@ def client():
 def building_factory():
     """Return BuildingFactory."""
     from apps.buildings.tests.factories import BuildingFactory
+
     return BuildingFactory

@@ -4,10 +4,9 @@ Tests for Meilisearch indexing and search services.
 TDD: Write tests first, then implement the search services.
 """
 
+from unittest.mock import MagicMock, patch
+
 import pytest
-from decimal import Decimal
-from datetime import date
-from unittest.mock import patch, MagicMock, AsyncMock
 
 pytestmark = pytest.mark.django_db
 
@@ -243,7 +242,7 @@ class TestBuildingIndexer:
             mock_index.add_documents.return_value = {"taskUid": 456}
 
             indexer = BuildingIndexer()
-            result = indexer.index_buildings(buildings)
+            indexer.index_buildings(buildings)
 
             mock_index.add_documents.assert_called_once()
             # Should have indexed all 10 documents
@@ -270,7 +269,6 @@ class TestBuildingIndexer:
     def test_reindex_all_buildings(self, building_factory, entrance_factory):
         """Test full reindex operation."""
         from apps.search.services import BuildingIndexer
-        from apps.buildings.models import Building
 
         # Create some buildings
         for _ in range(5):
@@ -346,7 +344,7 @@ class TestSearchService:
             mock_index.search.return_value = {"hits": [], "estimatedTotalHits": 0}
 
             service = SearchService()
-            result = service.search(
+            service.search(
                 "",
                 filters={
                     "canton": "ZH",
@@ -371,7 +369,7 @@ class TestSearchService:
             mock_index.search.return_value = {"hits": [], "estimatedTotalHits": 0}
 
             service = SearchService()
-            result = service.search_geo_radius(
+            service.search_geo_radius(
                 latitude=47.377,
                 longitude=8.54,
                 radius_meters=1000,
@@ -393,7 +391,7 @@ class TestSearchService:
             mock_index.search.return_value = {"hits": [], "estimatedTotalHits": 0}
 
             service = SearchService()
-            result = service.search_geo_bbox(
+            service.search_geo_bbox(
                 top_left=(47.4, 8.5),
                 bottom_right=(47.3, 8.6),
             )
@@ -414,7 +412,7 @@ class TestSearchService:
             mock_index.search.return_value = {"hits": [], "estimatedTotalHits": 0}
 
             service = SearchService()
-            result = service.search("", sort=["construction_year:desc"])
+            service.search("", sort=["construction_year:desc"])
 
             call_args = mock_index.search.call_args
             # Get search params from positional or keyword args
@@ -439,7 +437,7 @@ class TestSearchService:
             }
 
             service = SearchService()
-            result = service.search("", page=2, per_page=20)
+            service.search("", page=2, per_page=20)
 
             call_args = mock_index.search.call_args
             # Get search params from positional or keyword args
@@ -485,7 +483,7 @@ class TestSearchService:
             mock_index.search.return_value = {"hits": [], "estimatedTotalHits": 0}
 
             service = SearchService()
-            result = service.search(
+            service.search(
                 "Bahnhofstrasse",
                 filters={
                     "canton": "ZH",
@@ -528,10 +526,12 @@ class TestFilterBuilder:
         from apps.search.services import FilterBuilder
 
         builder = FilterBuilder()
-        result = builder.build({
-            "construction_year_min": 2000,
-            "construction_year_max": 2020,
-        })
+        result = builder.build(
+            {
+                "construction_year_min": 2000,
+                "construction_year_max": 2020,
+            }
+        )
 
         assert "construction_year >= 2000" in result
         assert "construction_year <= 2020" in result
@@ -552,10 +552,12 @@ class TestFilterBuilder:
         from apps.search.services import FilterBuilder
 
         builder = FilterBuilder()
-        result = builder.build({
-            "canton": "ZH",
-            "status_code": 1004,
-        })
+        result = builder.build(
+            {
+                "canton": "ZH",
+                "status_code": 1004,
+            }
+        )
 
         assert "canton" in result
         assert "status_code" in result
@@ -633,6 +635,7 @@ class TestSearchServiceIntegration:
 
             # Wait for indexing to complete
             import time
+
             time.sleep(1)
 
             # Search for it

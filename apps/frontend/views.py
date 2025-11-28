@@ -2,10 +2,10 @@
 Frontend views for GWR web interface.
 """
 
-from django.http import HttpResponse, JsonResponse
-from django.shortcuts import render, get_object_or_404
+from django.http import HttpResponse
+from django.shortcuts import get_object_or_404, render
 
-from apps.buildings.models import Building, Entrance, Dwelling
+from apps.buildings.models import Building, Dwelling, Entrance
 
 
 def home(request):
@@ -35,9 +35,7 @@ def building_detail(request, egid: int):
     entrances = list(building.entrances.all())
     primary_entrance = None
     if entrances:
-        primary_entrance = next(
-            (e for e in entrances if e.edid == 0), entrances[0]
-        )
+        primary_entrance = next((e for e in entrances if e.edid == 0), entrances[0])
 
     context = {
         "building": building,
@@ -49,6 +47,7 @@ def building_detail(request, egid: int):
 
 
 # HTMX Partial Views
+
 
 def htmx_search_results(request):
     """HTMX partial for search results."""
@@ -77,10 +76,14 @@ def htmx_search_results(request):
             seen.add(b.egid)
             unique_buildings.append(b)
 
-    return render(request, "partials/search_results.html", {
-        "buildings": unique_buildings,
-        "query": query,
-    })
+    return render(
+        request,
+        "partials/search_results.html",
+        {
+            "buildings": unique_buildings,
+            "query": query,
+        },
+    )
 
 
 def htmx_autocomplete(request):
@@ -93,9 +96,9 @@ def htmx_autocomplete(request):
     suggestions = []
 
     # Search entrances for address matches
-    entrances = Entrance.objects.filter(
-        street_name__icontains=query
-    ).select_related("building")[:8]
+    entrances = Entrance.objects.filter(street_name__icontains=query).select_related(
+        "building"
+    )[:8]
 
     for entrance in entrances:
         if entrance.building:
@@ -106,18 +109,26 @@ def htmx_autocomplete(request):
                     street = f"{street} {entrance.house_number}"
                 parts.append(street)
             if entrance.postal_code or entrance.postal_locality:
-                location = " ".join(filter(None, [entrance.postal_code, entrance.postal_locality]))
+                location = " ".join(
+                    filter(None, [entrance.postal_code, entrance.postal_locality])
+                )
                 parts.append(location)
 
-            suggestions.append({
-                "egid": entrance.building.egid,
-                "address": ", ".join(parts),
-                "municipality": entrance.building.municipality_name,
-            })
+            suggestions.append(
+                {
+                    "egid": entrance.building.egid,
+                    "address": ", ".join(parts),
+                    "municipality": entrance.building.municipality_name,
+                }
+            )
 
-    return render(request, "partials/autocomplete.html", {
-        "suggestions": suggestions,
-    })
+    return render(
+        request,
+        "partials/autocomplete.html",
+        {
+            "suggestions": suggestions,
+        },
+    )
 
 
 def htmx_building_popup(request, egid: int):
@@ -130,14 +141,16 @@ def htmx_building_popup(request, egid: int):
     entrances = list(building.entrances.all())
     primary_entrance = None
     if entrances:
-        primary_entrance = next(
-            (e for e in entrances if e.edid == 0), entrances[0]
-        )
+        primary_entrance = next((e for e in entrances if e.edid == 0), entrances[0])
 
-    return render(request, "partials/building_popup.html", {
-        "building": building,
-        "primary_entrance": primary_entrance,
-    })
+    return render(
+        request,
+        "partials/building_popup.html",
+        {
+            "building": building,
+            "primary_entrance": primary_entrance,
+        },
+    )
 
 
 def api_stats(request):

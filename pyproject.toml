@@ -28,8 +28,11 @@ build-backend = "hatchling.build"
 
 [dependency-groups]
 dev = [
+    "django-stubs>=5.1.0",
     "factory-boy>=3.3.3",
     "hypothesis>=6.148.2",
+    "pre-commit>=4.2.0",
+    "pyright>=1.1.400",
     "pytest>=9.0.1",
     "pytest-cov>=7.0.0",
     "pytest-django>=4.11.1",
@@ -44,3 +47,47 @@ addopts = "-v --tb=short"
 [tool.coverage.run]
 source = ["apps"]
 omit = ["*/tests/*", "*/migrations/*"]
+
+[tool.ruff]
+target-version = "py312"
+line-length = 88
+
+[tool.ruff.lint]
+select = [
+    "E",      # pycodestyle errors
+    "W",      # pycodestyle warnings
+    "F",      # pyflakes
+    "I",      # isort
+    "B",      # flake8-bugbear
+    "C4",     # flake8-comprehensions
+    "UP",     # pyupgrade
+    "DJ",     # flake8-django
+]
+ignore = [
+    "E501",   # line length handled by formatter
+    "B008",   # function call in default argument (Django Ninja Query pattern)
+    "DJ001",  # null=True on string fields (intentional for optional fields)
+    "DJ012",  # model field ordering preference
+]
+
+[tool.ruff.lint.per-file-ignores]
+"**/tests/*" = ["B017"]  # allow pytest.raises(Exception) in tests
+"config/settings/*" = ["F401", "F403", "F405"]  # allow star imports in Django settings
+
+[tool.ruff.lint.isort]
+known-first-party = ["apps", "config"]
+
+[tool.pyright]
+pythonVersion = "3.12"
+typeCheckingMode = "basic"
+include = ["apps", "config"]
+exclude = ["**/migrations", "**/__pycache__", "**/tests/*"]
+reportMissingImports = true
+reportMissingTypeStubs = false
+# Lenient settings for Django projects - can be tightened over time
+reportAttributeAccessIssue = false
+reportCallIssue = false
+reportArgumentType = false
+reportReturnType = false
+reportAssignmentType = false
+reportGeneralTypeIssues = false

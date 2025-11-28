@@ -4,22 +4,24 @@ Standalone tests for coordinate transformation (no Django required).
 Run with: uv run python -m pytest apps/geodata/tests/test_transforms_standalone.py -v
 """
 
+import os
+import sys
+
 import pytest
 from hypothesis import given, settings
 from hypothesis.strategies import floats
 
-import sys
-import os
-
 # Add project root to path
-sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.dirname(os.path.dirname(__file__)))))
+sys.path.insert(
+    0, os.path.dirname(os.path.dirname(os.path.dirname(os.path.dirname(__file__))))
+)
 
 from apps.geodata.transforms import (
-    lv95_to_wgs84,
-    wgs84_to_lv95,
     is_valid_lv95,
     is_valid_wgs84_switzerland,
+    lv95_to_wgs84,
     transform_building_coordinates,
+    wgs84_to_lv95,
 )
 
 

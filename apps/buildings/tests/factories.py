@@ -4,11 +4,12 @@ Factory Boy factories for GWR models.
 These factories create test instances of Building, Entrance, Dwelling, and Code.
 """
 
-import factory
-from decimal import Decimal
 from datetime import date
+from decimal import Decimal
 
-from apps.buildings.models import Building, Entrance, Dwelling, Code
+import factory
+
+from apps.buildings.models import Building, Code, Dwelling, Entrance
 
 
 class BuildingFactory(factory.django.DjangoModelFactory):
@@ -18,16 +19,26 @@ class BuildingFactory(factory.django.DjangoModelFactory):
         model = Building
 
     egid = factory.Sequence(lambda n: 10000000 + n)
-    canton = factory.Faker("random_element", elements=["ZH", "BE", "VD", "GE", "BS", "AG", "SG", "LU"])
+    canton = factory.Faker(
+        "random_element", elements=["ZH", "BE", "VD", "GE", "BS", "AG", "SG", "LU"]
+    )
     municipality_id = factory.Faker("random_int", min=1, max=9999)
     municipality_name = factory.Faker("city")
 
     # Coordinates - LV95
     coord_east_lv95 = factory.LazyFunction(
-        lambda: Decimal(str(factory.Faker._get_faker().pyfloat(min_value=2485000, max_value=2833000)))
+        lambda: Decimal(
+            str(
+                factory.Faker._get_faker().pyfloat(min_value=2485000, max_value=2833000)
+            )
+        )
     )
     coord_north_lv95 = factory.LazyFunction(
-        lambda: Decimal(str(factory.Faker._get_faker().pyfloat(min_value=1075000, max_value=1295000)))
+        lambda: Decimal(
+            str(
+                factory.Faker._get_faker().pyfloat(min_value=1075000, max_value=1295000)
+            )
+        )
     )
 
     # Coordinates - WGS84 (will be computed from LV95 in real usage)
@@ -67,7 +78,9 @@ class EntranceFactory(factory.django.DjangoModelFactory):
 
     house_number = factory.Faker("building_number")
     street_name = factory.Faker("street_name")
-    street_name_short = factory.LazyAttribute(lambda o: o.street_name[:20] if o.street_name else None)
+    street_name_short = factory.LazyAttribute(
+        lambda o: o.street_name[:20] if o.street_name else None
+    )
     postal_code = factory.Faker("postcode")
     postal_locality = factory.Faker("city")
 
@@ -86,7 +99,9 @@ class DwellingFactory(factory.django.DjangoModelFactory):
     edid = 0
 
     dwelling_number = factory.Sequence(lambda n: str(n + 1))
-    floor_code = factory.Faker("random_element", elements=[3100, 3101, 3102, 3103, 3104])
+    floor_code = factory.Faker(
+        "random_element", elements=[3100, 3101, 3102, 3103, 3104]
+    )
     status_code = 3004  # Existing
     area_m2 = factory.Faker("random_int", min=20, max=200)
     room_count = factory.Faker("random_int", min=1, max=8)
@@ -101,9 +116,13 @@ class CodeFactory(factory.django.DjangoModelFactory):
     class Meta:
         model = Code
 
-    code_type = factory.Faker("random_element", elements=["GSTAT", "GKAT", "GWAERZH1", "GENH1", "WSTWK"])
+    code_type = factory.Faker(
+        "random_element", elements=["GSTAT", "GKAT", "GWAERZH1", "GENH1", "WSTWK"]
+    )
     code_value = factory.Sequence(lambda n: 1000 + n)
     description_de = factory.Faker("sentence", nb_words=3, locale="de_DE")
-    description_short_de = factory.LazyAttribute(lambda o: o.description_de[:20] if o.description_de else None)
+    description_short_de = factory.LazyAttribute(
+        lambda o: o.description_de[:20] if o.description_de else None
+    )
     description_fr = factory.Faker("sentence", nb_words=3, locale="fr_FR")
     description_it = factory.Faker("sentence", nb_words=3, locale="it_IT")

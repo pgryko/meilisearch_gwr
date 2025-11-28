@@ -2,20 +2,17 @@
 Buildings API endpoints.
 """
 
-from typing import Optional
-
 from django.db.models import Count
 from django.shortcuts import get_object_or_404
 from ninja import Query, Router
-from ninja.pagination import paginate, LimitOffsetPagination
 
-from apps.buildings.models import Building, Code, Entrance, Dwelling
+from apps.buildings.models import Building, Code
 from apps.buildings.schemas import (
     AddressSchema,
     BuildingDetailSchema,
     BuildingFilterSchema,
-    BuildingListSchema,
     BuildingListResponseSchema,
+    BuildingListSchema,
     BuildingStatsSchema,
     CodeSchema,
     CoordinatesSchema,
@@ -49,11 +46,11 @@ def health_check(request, detailed: bool = False):
 
         # Meilisearch check
         try:
-            from django.conf import settings
             import meilisearch
+            from django.conf import settings
+
             client = meilisearch.Client(
-                settings.MEILISEARCH_URL,
-                settings.MEILISEARCH_KEY
+                settings.MEILISEARCH_URL, settings.MEILISEARCH_KEY
             )
             client.health()
             checks["meilisearch"] = {"status": "ok"}
@@ -64,6 +61,7 @@ def health_check(request, detailed: bool = False):
         # Redis check
         try:
             from django.core.cache import cache
+
             cache.set("health_check", "ok", 10)
             if cache.get("health_check") == "ok":
                 checks["redis"] = {"status": "ok"}
@@ -84,7 +82,7 @@ def health_check(request, detailed: bool = False):
 
 
 @router.get("/codes/", response=list[CodeSchema])
-def list_codes(request, code_type: Optional[str] = None):
+def list_codes(request, code_type: str | None = None):
     """List all GWR codes, optionally filtered by type."""
     queryset = Code.objects.all()
     if code_type:
@@ -103,7 +101,7 @@ def get_code(request, code_type: str, code_value: int):
 
 
 @router.get("/stats/", response=BuildingStatsSchema)
-def get_building_stats(request, group_by: Optional[str] = None):
+def get_building_stats(request, group_by: str | None = None):
     """Get building statistics."""
     total = Building.objects.count()
 
@@ -144,7 +142,7 @@ def get_building_stats(request, group_by: Optional[str] = None):
 def list_buildings(
     request,
     filters: BuildingFilterSchema = Query(...),
-    sort: Optional[str] = None,
+    sort: str | None = None,
     limit: int = 20,
     offset: int = 0,
 ):
@@ -240,9 +238,7 @@ def get_building(
     entrances = list(building.entrances.all())
     primary_entrance = None
     if entrances:
-        primary_entrance = next(
-            (e for e in entrances if e.edid == 0), entrances[0]
-        )
+        primary_entrance = next((e for e in entrances if e.edid == 0), entrances[0])
 
     # Build address from primary entrance
     address = None
@@ -291,20 +287,19 @@ def get_building(
     )
 
     if include_entrances:
-        response.entrances = [
-            EntranceSchema.model_validate(e) for e in entrances
-        ]
+        response.entrances = [EntranceSchema.model_validate(e) for e in entrances]
 
     if include_dwellings:
         response.dwellings = [
-            DwellingSchema.model_validate(d)
-            for d in building.dwellings.all()
+            DwellingSchema.model_validate(d) for d in building.dwellings.all()
         ]
 
     return response
 
 
-@router.get("/{egid}/entrances/", response={200: list[EntranceSchema], 404: ErrorSchema})
+@router.get(
+    "/{egid}/entrances/", response={200: list[EntranceSchema], 404: ErrorSchema}
+)
 def list_building_entrances(request, egid: int):
     """List all entrances for a building."""
     building = get_object_or_404(Building, egid=egid)
@@ -312,7 +307,9 @@ def list_building_entrances(request, egid: int):
     return [EntranceSchema.model_validate(e) for e in entrances]
 
 
-@router.get("/{egid}/dwellings/", response={200: list[DwellingSchema], 404: ErrorSchema})
+@router.get(
+    "/{egid}/dwellings/", response={200: list[DwellingSchema], 404: ErrorSchema}
+)
 def list_building_dwellings(request, egid: int):
     """List all dwellings for a building."""
     building = get_object_or_404(Building, egid=egid)
