@@ -25,9 +25,8 @@ class Building(models.Model):
     # Location - Administrative
     canton = models.CharField(
         max_length=2,
-        db_index=True,
         help_text="Canton code (e.g., ZH, BE, VD)",
-    )
+    )  # Indexed via composite (canton, municipality_id)
     municipality_id = models.IntegerField(
         db_index=True,
         help_text="BFS municipality number",
@@ -75,10 +74,13 @@ class Building(models.Model):
 
     # Building status and classification
     status_code = models.IntegerField(
-        db_index=True,
+        blank=True,
+        null=True,
         help_text="Building status code (GSTAT)",
-    )
+    )  # Indexed via composite (status_code, category_code)
     category_code = models.IntegerField(
+        blank=True,
+        null=True,
         db_index=True,
         help_text="Building category code (GKAT)",
     )
@@ -138,9 +140,8 @@ class Building(models.Model):
     heating_system_1_code = models.IntegerField(
         blank=True,
         null=True,
-        db_index=True,
         help_text="Primary heating system code (GWAERZH1)",
-    )
+    )  # Indexed via composite (heating_system_1_code, energy_source_1_code)
     energy_source_1_code = models.IntegerField(
         blank=True,
         null=True,
@@ -186,7 +187,7 @@ class Building(models.Model):
         indexes = [
             models.Index(fields=["canton", "municipality_id"]),
             models.Index(fields=["status_code", "category_code"]),
-            models.Index(fields=["construction_year"]),
+            # construction_year is indexed via db_index=True on the field
             models.Index(fields=["heating_system_1_code", "energy_source_1_code"]),
         ]
 
@@ -294,10 +295,7 @@ class Entrance(models.Model):
         verbose_name = "Entrance"
         verbose_name_plural = "Entrances"
         unique_together = [["building", "edid"]]
-        indexes = [
-            models.Index(fields=["postal_code"]),
-            models.Index(fields=["street_name"]),
-        ]
+        # postal_code and street_name are indexed via db_index=True on the fields
 
     def __str__(self):
         parts = []
@@ -419,10 +417,7 @@ class Dwelling(models.Model):
         verbose_name = "Dwelling"
         verbose_name_plural = "Dwellings"
         unique_together = [["building", "ewid"]]
-        indexes = [
-            models.Index(fields=["room_count"]),
-            models.Index(fields=["floor_code"]),
-        ]
+        # room_count and floor_code are indexed via db_index=True on the fields
 
     def __str__(self):
         rooms = f"{self.room_count} rooms" if self.room_count else "unknown rooms"

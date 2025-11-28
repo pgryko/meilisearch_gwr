@@ -628,6 +628,94 @@ class TestGWRLoader:
         code = Code.objects.get(code_type="GSTAT", code_value=9999)
         assert code.description_de == "Test Status"
 
+    def test_load_codes_handles_duplicates(self, sample_code_data):
+        """Test that loading codes with existing records doesn't raise IntegrityError.
+
+        Regression test for: duplicate key value violates unique constraint
+        "buildings_code_code_type_code_value_6de6eaed_uniq"
+        """
+        from apps.buildings.models import Code
+        from apps.buildings.services.importer import GWRLoader
+
+        loader = GWRLoader()
+
+        # First load - creates the code
+        result1 = loader.load_codes([sample_code_data])
+        assert result1["created"] == 1
+        assert result1["errors"] == 0
+        assert Code.objects.filter(code_type="GSTAT", code_value=9999).count() == 1
+
+        # Second load with same data - should update, not error
+        result2 = loader.load_codes([sample_code_data])
+        assert result2["updated"] == 1
+        assert result2["errors"] == 0
+        assert Code.objects.filter(code_type="GSTAT", code_value=9999).count() == 1
+
+    def test_load_codes_bulk_with_preexisting(self, sample_code_data):
+        """Test bulk loading codes when some already exist in database.
+
+        This simulates the race condition where codes are inserted between
+        checking for existing records and bulk_create.
+        """
+        from apps.buildings.models import Code
+        from apps.buildings.services.importer import GWRLoader
+
+        # Pre-create a code directly in DB (simulating race condition)
+        Code.objects.create(
+            code_type="GSTAT",
+            code_value=8888,
+            description_de="Pre-existing",
+            description_short_de="Pre",
+            description_fr="Préexistant",
+            description_short_fr="Pré",
+            description_it="Preesistente",
+            description_short_it="Pre",
+        )
+
+        loader = GWRLoader()
+
+        # Now load multiple codes including the pre-existing one
+        codes_to_load = [
+            sample_code_data,  # code_value=9999, new
+            {
+                "code_type": "GSTAT",
+                "code_value": 8888,  # Already exists
+                "description_de": "Updated",
+                "description_short_de": "Upd",
+                "description_fr": "Mis à jour",
+                "description_short_fr": "MAJ",
+                "description_it": "Aggiornato",
+                "description_short_it": "Agg",
+            },
+            {
+                "code_type": "GKAT",
+                "code_value": 1111,  # New code, different type
+                "description_de": "Kategorie",
+                "description_short_de": "Kat",
+                "description_fr": "Catégorie",
+                "description_short_fr": "Cat",
+                "description_it": "Categoria",
+                "description_short_it": "Cat",
+            },
+        ]
+
+        # Should not raise IntegrityError
+        result = loader.load_codes(codes_to_load)
+
+        assert result["errors"] == 0
+        # 2 new codes created (9999 and 1111), 1 updated (8888)
+        assert result["created"] == 2
+        assert result["updated"] == 1
+
+        # Verify all codes exist
+        assert Code.objects.filter(code_type="GSTAT", code_value=9999).exists()
+        assert Code.objects.filter(code_type="GSTAT", code_value=8888).exists()
+        assert Code.objects.filter(code_type="GKAT", code_value=1111).exists()
+
+        # Verify the pre-existing code was updated
+        updated_code = Code.objects.get(code_type="GSTAT", code_value=8888)
+        assert updated_code.description_de == "Updated"
+
     def test_load_buildings_bulk(self, sample_building_data):
         """Test bulk loading of buildings."""
         from apps.buildings.models import Building
@@ -865,8 +953,8 @@ class TestGWRImportOrchestrator:
             orchestrator = GWRImportOrchestrator(work_dir=tmp_path, cleanup=True)
             orchestrator.run_import()
 
-    def test_import_skips_when_etag_matches(self, tmp_path):
-        """Test that import skips when ETag matches (no change)."""
+    def test_import_skips_when_etag_matches_and_data_complete(self, tmp_path):
+        """Test that import skips when ETag matches AND database has complete data."""
         from apps.buildings.services.importer import (
             DownloadResult,
             GWRImportOrchestrator,
@@ -883,15 +971,105 @@ class TestGWRImportOrchestrator:
                 size_bytes=1000,
             )
 
-            orchestrator = GWRImportOrchestrator(work_dir=tmp_path)
-            result = orchestrator.run_import()
+            # Mock validation to return complete
+            with patch.object(
+                GWRImportOrchestrator,
+                "_validate_import_complete",
+                return_value=(True, "Data complete"),
+            ):
+                orchestrator = GWRImportOrchestrator(work_dir=tmp_path)
+                result = orchestrator.run_import()
 
-            assert result["success"] is True
-            assert result["download_skipped"] is True
-            # No data should have been processed
-            assert result["buildings"] == {}
-            assert result["entrances"] == {}
-            assert result["dwellings"] == {}
+                assert result["success"] is True
+                assert result["download_skipped"] is True
+                # No data should have been processed
+                assert result["buildings"] == {}
+                assert result["entrances"] == {}
+                assert result["dwellings"] == {}
+
+    def test_import_reimports_when_etag_matches_but_data_incomplete(self, tmp_path):
+        """Test that import re-imports from cache when ETag matches but data is incomplete.
+
+        Regression test for: import skipping when previous import failed partway through.
+        """
+        from apps.buildings.models import Building
+        from apps.buildings.services.importer import (
+            DownloadResult,
+            GWRImportOrchestrator,
+        )
+
+        # Create test data
+        db_path = tmp_path / "test_gwr.sqlite"
+        _create_minimal_gwr_db(db_path)
+
+        zip_path = tmp_path / "cached.zip"
+        with zipfile.ZipFile(zip_path, "w") as zf:
+            zf.write(db_path, "data.sqlite")
+
+        # Mock the download to return not downloaded (ETag match)
+        with patch(
+            "apps.buildings.services.importer.GWRDownloader.download"
+        ) as mock_download:
+            mock_download.return_value = DownloadResult(
+                path=zip_path,
+                downloaded=False,  # ETag matched, using cached file
+                etag='"cached-etag"',
+                size_bytes=zip_path.stat().st_size,
+            )
+
+            # Mock validation to return incomplete (simulating failed previous import)
+            with patch.object(
+                GWRImportOrchestrator,
+                "_validate_import_complete",
+                return_value=(
+                    False,
+                    "Incomplete data: Buildings: 300 (expected >= 3,000,000)",
+                ),
+            ):
+                orchestrator = GWRImportOrchestrator(work_dir=tmp_path)
+                result = orchestrator.run_import()
+
+                # Should have re-imported even though ETag matched
+                assert result["success"] is True
+                assert result["download_skipped"] is False
+                # Data should have been processed
+                assert Building.objects.count() > 0
+
+    def test_validate_import_complete_with_insufficient_data(self, tmp_path):
+        """Test that validation fails when database has insufficient data."""
+        from apps.buildings.services.importer import GWRImportOrchestrator
+
+        orchestrator = GWRImportOrchestrator(work_dir=tmp_path)
+
+        # With empty database, validation should fail
+        is_complete, message = orchestrator._validate_import_complete()
+
+        assert is_complete is False
+        assert "Buildings:" in message
+        assert "expected >=" in message
+
+    def test_validate_import_complete_with_complete_data(self, tmp_path):
+        """Test that validation passes when database has complete data."""
+        from apps.buildings.services.importer import GWRImportOrchestrator
+
+        orchestrator = GWRImportOrchestrator(work_dir=tmp_path)
+
+        # Mock the model counts to return sufficient data
+        with (
+            patch("apps.buildings.models.Building.objects") as mock_building,
+            patch("apps.buildings.models.Code.objects") as mock_code,
+            patch("apps.buildings.models.Entrance.objects") as mock_entrance,
+            patch("apps.buildings.models.Dwelling.objects") as mock_dwelling,
+        ):
+            mock_building.count.return_value = 3_500_000
+            mock_code.count.return_value = 400
+            mock_entrance.count.return_value = 3_500_000
+            mock_dwelling.count.return_value = 5_500_000
+
+            is_complete, message = orchestrator._validate_import_complete()
+
+            assert is_complete is True
+            assert "3,500,000 buildings" in message
 
     def test_import_force_download_ignores_etag(self, tmp_path):
         """Test that force_download forces re-import even with ETag."""

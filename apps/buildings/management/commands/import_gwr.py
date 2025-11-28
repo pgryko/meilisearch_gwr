@@ -27,8 +27,8 @@ class Command(BaseCommand):
         parser.add_argument(
             "--batch-size",
             type=int,
-            default=5000,
-            help="Batch size for database operations (default: 5000)",
+            default=10000,
+            help="Batch size for database operations (default: 10000)",
         )
         parser.add_argument(
             "--no-cleanup",

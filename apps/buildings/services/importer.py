@@ -322,13 +322,13 @@ class GWRParser:
             "canton": row["GDEKT"],
             "municipality_id": row["GGDENR"],
             "municipality_name": row["GGDENAME"],
-            "egrid": row["EGRID"],
+            "egrid": row["EGRID"] if row["EGRID"] else None,
             "coord_east_lv95": coord_east,
             "coord_north_lv95": coord_north,
             "longitude": longitude,
             "latitude": latitude,
-            "status_code": row["GSTAT"],
-            "category_code": row["GKAT"],
+            "status_code": self._parse_int(row["GSTAT"]),
+            "category_code": self._parse_int(row["GKAT"]),
             "class_code": self._parse_int(row["GKLAS"]),
             "construction_year": self._parse_int(row["GBAUJ"]),
             "construction_month": self._parse_int(row["GBAUM"]),
@@ -491,9 +491,11 @@ class GWRLoader:
                 result.errors += 1
                 result.error_details.append(f"Building {data.get('egid')}: {e}")
 
-        # Bulk create new buildings
+        # Bulk create new buildings (ignore conflicts for race conditions)
         if to_create:
-            Building.objects.bulk_create(to_create, batch_size=self.batch_size)
+            Building.objects.bulk_create(
+                to_create, batch_size=self.batch_size, ignore_conflicts=True
+            )
             result.created = len(to_create)
 
         # Bulk update existing buildings
@@ -600,9 +602,11 @@ class GWRLoader:
                         f"Entrance {data.get('egid')}/{data.get('edid')}: {e}"
                     )
 
-            # Bulk create all entrances
+            # Bulk create all entrances (ignore conflicts for race conditions)
             if to_create:
-                Entrance.objects.bulk_create(to_create, batch_size=self.batch_size)
+                Entrance.objects.bulk_create(
+                    to_create, batch_size=self.batch_size, ignore_conflicts=True
+                )
 
             # Calculate stats: if there were existing entries, those are "updated"
             # New entries beyond the existing count are "created"
@@ -679,9 +683,11 @@ class GWRLoader:
                         f"Dwelling {data.get('egid')}/{data.get('ewid')}: {e}"
                     )
 
-            # Bulk create all dwellings
+            # Bulk create all dwellings (ignore conflicts for race conditions)
             if to_create:
-                Dwelling.objects.bulk_create(to_create, batch_size=self.batch_size)
+                Dwelling.objects.bulk_create(
+                    to_create, batch_size=self.batch_size, ignore_conflicts=True
+                )
 
             # Calculate stats: if there were existing entries, those are "updated"
             # New entries beyond the existing count are "created"
@@ -721,9 +727,11 @@ class GWRLoader:
                     f"Code {data.get('code_type')}/{data.get('code_value')}: {e}"
                 )
 
-        # Bulk create new codes
+        # Bulk create new codes (ignore conflicts for race conditions)
         if to_create:
-            Code.objects.bulk_create(to_create, batch_size=self.batch_size)
+            Code.objects.bulk_create(
+                to_create, batch_size=self.batch_size, ignore_conflicts=True
+            )
             result.created = len(to_create)
 
         # Update existing codes
@@ -753,13 +761,63 @@ class GWRImportOrchestrator:
         self,
         work_dir: Path | None = None,
         url: str = GWR_DOWNLOAD_URL,
-        batch_size: int = 5000,
+        batch_size: int = 10000,
         cleanup: bool = True,
     ):
         self.work_dir = Path(work_dir) if work_dir else Path("/tmp/gwr_import")
         self.url = url
         self.batch_size = batch_size
         self.cleanup = cleanup
+
+    def _validate_import_complete(self) -> tuple[bool, str]:
+        """Check if the database has a complete import.
+
+        Validates that a reasonable amount of data exists in the database,
+        indicating a previous import completed successfully.
+
+        Returns:
+            Tuple of (is_valid, message)
+        """
+        from apps.buildings.models import Building, Code, Dwelling, Entrance
+
+        # Expected minimums based on GWR data (Switzerland has ~3.3M buildings)
+        MIN_BUILDINGS = 3_000_000
+        MIN_CODES = 300  # Various code types
+        MIN_ENTRANCES = 3_000_000
+        MIN_DWELLINGS = 5_000_000
+
+        building_count = Building.objects.count()
+        code_count = Code.objects.count()
+        entrance_count = Entrance.objects.count()
+        dwelling_count = Dwelling.objects.count()
+
+        issues = []
+
+        if building_count < MIN_BUILDINGS:
+            issues.append(
+                f"Buildings: {building_count:,} (expected >= {MIN_BUILDINGS:,})"
+            )
+
+        if code_count < MIN_CODES:
+            issues.append(f"Codes: {code_count:,} (expected >= {MIN_CODES:,})")
+
+        if entrance_count < MIN_ENTRANCES:
+            issues.append(
+                f"Entrances: {entrance_count:,} (expected >= {MIN_ENTRANCES:,})"
+            )
+
+        if dwelling_count < MIN_DWELLINGS:
+            issues.append(
+                f"Dwellings: {dwelling_count:,} (expected >= {MIN_DWELLINGS:,})"
+            )
+
+        if issues:
+            return False, "Incomplete data: " + "; ".join(issues)
+
+        return True, (
+            f"Data complete: {building_count:,} buildings, {code_count:,} codes, "
+            f"{entrance_count:,} entrances, {dwelling_count:,} dwellings"
+        )
 
     def run_import(
         self,
@@ -796,15 +854,27 @@ class GWRImportOrchestrator:
                 download_result = downloader.download(force=force_download)
 
                 if not download_result.downloaded:
-                    # ETag matched - data unchanged, skip import
-                    logger.info(
-                        "GWR data unchanged since last import (ETag match) - skipping"
-                    )
-                    result["success"] = True
-                    result["download_skipped"] = True
-                    return result
+                    # ETag matched - but verify database has complete data
+                    is_complete, message = self._validate_import_complete()
 
-                zip_path = download_result.path
+                    if is_complete:
+                        logger.info(
+                            "GWR data unchanged since last import (ETag match) "
+                            "and database is complete - skipping"
+                        )
+                        logger.info(message)
+                        result["success"] = True
+                        result["download_skipped"] = True
+                        return result
+                    else:
+                        # Data incomplete - need to re-import from cached file
+                        logger.warning(
+                            f"ETag matched but database incomplete: {message}"
+                        )
+                        logger.info("Re-importing from cached file...")
+                        zip_path = download_result.path
+                else:
+                    zip_path = download_result.path
 
                 # Extract
                 extractor = GWRExtractor()
