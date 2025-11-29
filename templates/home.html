@@ -24,6 +24,7 @@
                                id="home-search-input"
                                name="q"
                                placeholder="Search by address, EGID, or location..."
+                               aria-label="Search buildings by address, EGID, or location"
                                class="w-full px-4 py-3 border border-gray-300 rounded-lg shadow-sm focus:ring-2 focus:ring-blue-500 focus:border-blue-500 text-lg"
                                autocomplete="off"
                                hx-get="{% url 'htmx_autocomplete' %}"
