@@ -2,22 +2,22 @@
 name = "meilisearch-gwr"
 version = "0.1.0"
 description = "Swiss Federal Building Registry (GWR) microservice with Meilisearch and geodata visualization"
-requires-python = ">=3.12"
+requires-python = ">=3.13"
 dependencies = [
-    "celery>=5.5.3",
-    "django>=5.2.8",
-    "django-celery-beat>=2.8.1",
-    "django-htmx>=1.26.0",
-    "django-ninja>=1.5.0",
-    "django-prometheus>=2.3.1",
-    "gunicorn>=23.0.0",
-    "httpx>=0.28.1",
-    "meilisearch>=0.38.0",
-    "psycopg[binary]>=3.2.13",
-    "pyproj>=3.7.2",
-    "redis>=7.1.0",
-    "uvicorn[standard]>=0.32.0",
-    "whitenoise>=6.8.0",
+    "celery",
+    "django",
+    "django-celery-beat",
+    "django-htmx",
+    "django-ninja",
+    "django-prometheus",
+    "gunicorn",
+    "httpx",
+    "meilisearch",
+    "psycopg[binary]",
+    "pyproj",
+    "redis",
+    "uvicorn[standard]",
+    "whitenoise",
 ]
 
 [tool.hatch.build.targets.wheel]
@@ -29,15 +29,15 @@ build-backend = "hatchling.build"
 
 [dependency-groups]
 dev = [
-    "django-stubs>=5.1.0",
-    "factory-boy>=3.3.3",
-    "hypothesis>=6.148.2",
-    "pre-commit>=4.2.0",
-    "pyright>=1.1.400",
-    "pytest>=9.0.1",
-    "pytest-cov>=7.0.0",
-    "pytest-django>=4.11.1",
-    "ruff>=0.14.6",
+    "django-stubs",
+    "factory-boy",
+    "hypothesis",
+    "pre-commit",
+    "pyright",
+    "pytest",
+    "pytest-cov",
+    "pytest-django",
+    "ruff",
 ]
 
 [tool.pytest.ini_options]
@@ -50,7 +50,7 @@ source = ["apps"]
 omit = ["*/tests/*", "*/migrations/*"]
 
 [tool.ruff]
-target-version = "py312"
+target-version = "py313"
 line-length = 88
 
 [tool.ruff.lint]
@@ -79,7 +79,7 @@ ignore = [
 known-first-party = ["apps", "config"]
 
 [tool.pyright]
-pythonVersion = "3.12"
+pythonVersion = "3.13"
 typeCheckingMode = "basic"
 include = ["apps", "config"]
 exclude = ["**/migrations", "**/__pycache__", "**/tests/*"]
