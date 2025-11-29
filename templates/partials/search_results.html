@@ -1,4 +1,7 @@
 {% if buildings %}
+<script>
+    document.getElementById('result-count').textContent = '({% if total_hits %}{{ total_hits }}{% else %}{{ buildings|length }}{% endif %} results)';
+</script>
 <div class="space-y-3">
     {% for building in buildings %}
     <a href="{% url 'building_detail' building.egid %}"
@@ -79,6 +82,9 @@
     {% endfor %}
 </div>
 {% elif query %}
+<script>
+    document.getElementById('result-count').textContent = '(0 results)';
+</script>
 <div class="text-center text-gray-500 py-8">
     <svg class="mx-auto h-12 w-12 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"

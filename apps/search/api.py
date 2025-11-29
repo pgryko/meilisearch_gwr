@@ -3,6 +3,7 @@ Search API endpoints using Meilisearch.
 """
 
 from ninja import Query, Router
+from ninja.throttling import AnonRateThrottle
 
 from apps.search.schemas import (
     AutocompleteItemSchema,
@@ -14,7 +15,9 @@ from apps.search.schemas import (
 )
 from apps.search.services import SearchService
 
-router = Router()
+router = Router(
+    throttle=[AnonRateThrottle("60/m")],  # Stricter limit for search endpoints
+)
 
 
 def _get_search_service() -> SearchService:

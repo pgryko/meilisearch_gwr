@@ -7,7 +7,6 @@ from dataclasses import dataclass, field
 from typing import Any
 
 import meilisearch
-from django.conf import settings
 
 logger = logging.getLogger(__name__)
 
@@ -191,17 +190,13 @@ class BuildingIndexer:
     def __init__(self, config: BuildingIndexConfig | None = None):
         self.config = config or BuildingIndexConfig()
         self.serializer = BuildingDocumentSerializer()
-        self._client = None
 
     @property
     def client(self) -> meilisearch.Client:
-        """Get or create Meilisearch client."""
-        if self._client is None:
-            self._client = meilisearch.Client(
-                settings.MEILISEARCH_URL,
-                settings.MEILISEARCH_KEY,
-            )
-        return self._client
+        """Get Meilisearch client from singleton."""
+        from apps.search.client import get_meilisearch_client
+
+        return get_meilisearch_client()
 
     @property
     def index(self):
@@ -308,6 +303,81 @@ class BuildingIndexer:
 
         logger.info(f"Reindex complete: {total_indexed} buildings indexed")
         return {"indexed": total_indexed}
+
+    def reindex_with_swap(self, batch_size: int = 5000) -> dict:
+        """Zero-downtime reindex using index swap.
+
+        Creates a temporary index, populates it, then atomically swaps
+        with the production index. This ensures search remains available
+        throughout the reindex process.
+
+        Args:
+            batch_size: Documents per batch.
+
+        Returns:
+            Statistics about the reindex operation.
+        """
+        import time
+
+        from apps.buildings.models import Building
+
+        # Generate temporary index name with timestamp
+        temp_index_name = f"{self.config.index_name}_temp_{int(time.time())}"
+
+        logger.info(f"Starting zero-downtime reindex to temp index '{temp_index_name}'")
+
+        # Create and configure temp index
+        self.client.create_index(
+            temp_index_name, {"primaryKey": self.config.primary_key}
+        )
+        temp_index = self.client.index(temp_index_name)
+
+        # Wait for index creation and apply settings
+        task = temp_index.update_settings(self.config.get_settings())
+        self.client.wait_for_task(task.task_uid)
+
+        # Index all buildings to temp index
+        total_indexed = 0
+        queryset = Building.objects.prefetch_related("entrances").iterator(
+            chunk_size=batch_size
+        )
+
+        batch = []
+        for building in queryset:
+            batch.append(building)
+            if len(batch) >= batch_size:
+                docs = self.serializer.serialize_batch(batch)
+                task = temp_index.add_documents(docs, self.config.primary_key)
+                self.client.wait_for_task(task.task_uid)
+                total_indexed += len(batch)
+                logger.info(f"Indexed {total_indexed} buildings to temp index")
+                batch = []
+
+        # Index remaining
+        if batch:
+            docs = self.serializer.serialize_batch(batch)
+            task = temp_index.add_documents(docs, self.config.primary_key)
+            self.client.wait_for_task(task.task_uid)
+            total_indexed += len(batch)
+
+        logger.info(f"Temp index complete: {total_indexed} buildings")
+
+        # Atomic swap - this is instantaneous for users
+        swap_task = self.client.swap_indexes(
+            [(temp_index_name, self.config.index_name)]
+        )
+        self.client.wait_for_task(swap_task.task_uid)
+
+        # Delete old index (now named temp_index_name after swap)
+        try:
+            self.client.delete_index(temp_index_name)
+        except Exception as e:
+            logger.warning(f"Could not delete old index {temp_index_name}: {e}")
+
+        logger.info(
+            f"Swap complete: {self.config.index_name} now has {total_indexed} documents"
+        )
+        return {"indexed": total_indexed, "swapped": True}
 
     def get_stats(self) -> dict:
         """Get index statistics."""
@@ -425,17 +495,13 @@ class SearchService:
     def __init__(self, config: BuildingIndexConfig | None = None):
         self.config = config or BuildingIndexConfig()
         self.filter_builder = FilterBuilder()
-        self._client = None
 
     @property
     def client(self) -> meilisearch.Client:
-        """Get or create Meilisearch client."""
-        if self._client is None:
-            self._client = meilisearch.Client(
-                settings.MEILISEARCH_URL,
-                settings.MEILISEARCH_KEY,
-            )
-        return self._client
+        """Get Meilisearch client from singleton."""
+        from apps.search.client import get_meilisearch_client
+
+        return get_meilisearch_client()
 
     @property
     def index(self):

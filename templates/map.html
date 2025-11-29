@@ -314,16 +314,16 @@
         if (!query) return;
 
         // Use Meilisearch API
-        fetch(`/api/v1/search/?q=${encodeURIComponent(query)}&limit=50`)
+        fetch(`/api/v1/search/buildings/?q=${encodeURIComponent(query)}&limit=50`)
             .then(response => response.json())
             .then(data => {
-                showResultsPanel('Search Results', data.items || []);
+                showResultsPanel('Search Results', data.hits || []);
 
                 // Add markers for results
                 markers.clearLayers();
                 const resultBounds = L.latLngBounds();
 
-                (data.items || []).forEach(function(building) {
+                (data.hits || []).forEach(function(building) {
                     if (building.latitude && building.longitude) {
                         const marker = L.marker([building.latitude, building.longitude], {
                             icon: buildingIcon

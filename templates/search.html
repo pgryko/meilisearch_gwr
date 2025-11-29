@@ -19,7 +19,7 @@
                        class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
                        autocomplete="off"
                        hx-get="{% url 'htmx_autocomplete' %}"
-                       hx-trigger="keyup changed delay:300ms"
+                       hx-trigger="input changed delay:300ms"
                        hx-target="#autocomplete-results"
                        hx-indicator="#search-spinner">
                 <div id="search-spinner" class="htmx-indicator absolute right-3 top-2.5">
@@ -38,11 +38,12 @@
             <div class="mb-4">
                 <label class="block text-sm font-medium text-gray-700 mb-1">Canton</label>
                 <select id="filter-canton"
+                        name="filter-canton"
                         class="w-full px-3 py-2 border border-gray-300 rounded-md focus:ring-blue-500 focus:border-blue-500"
                         hx-get="{% url 'htmx_search_results' %}"
                         hx-trigger="change"
                         hx-target="#search-results"
-                        hx-include="[name='q'], [id^='filter-']">
+                        hx-include="#search-input, [name^='filter-'], [name='sort-by']">
                     <option value="">All cantons</option>
                     <option value="ZH">Zurich (ZH)</option>
                     <option value="BE">Bern (BE)</option>
@@ -77,11 +78,12 @@
             <div class="mb-4">
                 <label class="block text-sm font-medium text-gray-700 mb-1">Building Status</label>
                 <select id="filter-status"
+                        name="filter-status"
                         class="w-full px-3 py-2 border border-gray-300 rounded-md focus:ring-blue-500 focus:border-blue-500"
                         hx-get="{% url 'htmx_search_results' %}"
                         hx-trigger="change"
                         hx-target="#search-results"
-                        hx-include="[name='q'], [id^='filter-']">
+                        hx-include="#search-input, [name^='filter-'], [name='sort-by']">
                     <option value="">All statuses</option>
                     <option value="1001">Planned</option>
                     <option value="1002">Under construction</option>
@@ -97,6 +99,7 @@
                 <div class="flex gap-2">
                     <input type="number"
                            id="filter-year-min"
+                           name="filter-year-min"
                            placeholder="From"
                            min="1800"
                            max="2030"
@@ -104,9 +107,10 @@
                            hx-get="{% url 'htmx_search_results' %}"
                            hx-trigger="change delay:500ms"
                            hx-target="#search-results"
-                           hx-include="[name='q'], [id^='filter-']">
+                           hx-include="#search-input, [name^='filter-'], [name='sort-by']">
                     <input type="number"
                            id="filter-year-max"
+                           name="filter-year-max"
                            placeholder="To"
                            min="1800"
                            max="2030"
@@ -114,7 +118,7 @@
                            hx-get="{% url 'htmx_search_results' %}"
                            hx-trigger="change delay:500ms"
                            hx-target="#search-results"
-                           hx-include="[name='q'], [id^='filter-']">
+                           hx-include="#search-input, [name^='filter-'], [name='sort-by']">
                 </div>
             </div>
 
@@ -122,11 +126,12 @@
             <div class="mb-4">
                 <label class="block text-sm font-medium text-gray-700 mb-1">Building Category</label>
                 <select id="filter-category"
+                        name="filter-category"
                         class="w-full px-3 py-2 border border-gray-300 rounded-md focus:ring-blue-500 focus:border-blue-500"
                         hx-get="{% url 'htmx_search_results' %}"
                         hx-trigger="change"
                         hx-target="#search-results"
-                        hx-include="[name='q'], [id^='filter-']">
+                        hx-include="#search-input, [name^='filter-'], [name='sort-by']">
                     <option value="">All categories</option>
                     <option value="1010">Provisional</option>
                     <option value="1020">Single dwelling</option>
@@ -158,14 +163,15 @@
                 <div class="flex items-center gap-2">
                     <label class="text-sm text-gray-600">Sort by:</label>
                     <select id="sort-by"
+                            name="sort-by"
                             class="px-3 py-1 border border-gray-300 rounded-md text-sm focus:ring-blue-500 focus:border-blue-500"
                             hx-get="{% url 'htmx_search_results' %}"
                             hx-trigger="change"
                             hx-target="#search-results"
-                            hx-include="[name='q'], [id^='filter-']">
+                            hx-include="#search-input, [name^='filter-'], [name='sort-by']">
                         <option value="egid">EGID</option>
-                        <option value="-construction_year">Newest first</option>
-                        <option value="construction_year">Oldest first</option>
+                        <option value="construction_year:desc">Newest first</option>
+                        <option value="construction_year:asc">Oldest first</option>
                     </select>
                 </div>
             </div>

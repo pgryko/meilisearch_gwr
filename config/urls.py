@@ -3,8 +3,9 @@ URL configuration for GWR microservice.
 """
 
 from django.contrib import admin
-from django.urls import path
+from django.urls import include, path
 from ninja import NinjaAPI
+from ninja.throttling import AnonRateThrottle, AuthRateThrottle
 
 from apps.buildings.api import router as buildings_router
 from apps.frontend import views as frontend_views
@@ -15,6 +16,12 @@ api = NinjaAPI(
     title="GWR API",
     version="1.0.0",
     description="Swiss Federal Building Registry (GWR) API",
+    docs_url="/docs",
+    openapi_url="/openapi.json",
+    throttle=[
+        AnonRateThrottle("100/m"),  # 100 requests/minute for anonymous users
+        AuthRateThrottle("1000/m"),  # 1000 requests/minute for authenticated users
+    ],
 )
 
 api.add_router("/buildings/", buildings_router, tags=["buildings"])
@@ -47,4 +54,6 @@ urlpatterns = [
     ),
     # Stats API (for home page HTMX)
     path("api/stats/", frontend_views.api_stats, name="api_stats"),
+    # Prometheus metrics endpoint
+    path("", include("django_prometheus.urls")),
 ]
