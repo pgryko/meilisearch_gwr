@@ -54,7 +54,7 @@ services:
       retries: 3
 
   db:
-    image: postgis/postgis:17-3.6
+    image: postgis/postgis:18-3.6
     restart: unless-stopped
     volumes:
       - postgres_data:/var/lib/postgresql/data
