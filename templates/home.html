@@ -21,10 +21,20 @@
                 <form action="{% url 'search' %}" method="get" class="flex gap-3">
                     <div class="flex-1 relative">
                         <input type="text"
+                               id="home-search-input"
                                name="q"
                                placeholder="Search by address, EGID, or location..."
                                class="w-full px-4 py-3 border border-gray-300 rounded-lg shadow-sm focus:ring-2 focus:ring-blue-500 focus:border-blue-500 text-lg"
-                               autocomplete="off">
+                               autocomplete="off"
+                               hx-get="{% url 'htmx_autocomplete' %}"
+                               hx-trigger="input changed delay:300ms"
+                               hx-target="#home-autocomplete-results"
+                               hx-indicator="#home-search-spinner">
+                        <div id="home-search-spinner" class="htmx-indicator absolute right-3 top-3.5">
+                            <span class="spinner"></span>
+                        </div>
+                        <!-- Autocomplete dropdown -->
+                        <div id="home-autocomplete-results" class="autocomplete-dropdown hidden"></div>
                     </div>
                     <button type="submit"
                             class="px-6 py-3 bg-blue-600 text-white font-medium rounded-lg hover:bg-blue-700 focus:ring-2 focus:ring-blue-500 focus:ring-offset-2 transition-colors">
@@ -190,4 +200,48 @@
         </div>
     </div>
 </div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+    // Handle autocomplete selection on home page
+    document.addEventListener('click', function(e) {
+        if (e.target.closest('.autocomplete-item')) {
+            const item = e.target.closest('.autocomplete-item');
+            const egid = item.dataset.egid;
+            if (egid) {
+                window.location.href = '/building/' + egid + '/';
+            }
+        }
+    });
+
+    // Show/hide autocomplete dropdown
+    const homeSearchInput = document.getElementById('home-search-input');
+    const homeAutocompleteResults = document.getElementById('home-autocomplete-results');
+
+    if (homeSearchInput && homeAutocompleteResults) {
+        homeSearchInput.addEventListener('focus', function() {
+            if (homeAutocompleteResults.innerHTML.trim()) {
+                homeAutocompleteResults.classList.remove('hidden');
+            }
+        });
+
+        document.addEventListener('click', function(e) {
+            if (!e.target.closest('#home-search-input') && !e.target.closest('#home-autocomplete-results')) {
+                homeAutocompleteResults.classList.add('hidden');
+            }
+        });
+
+        // Update autocomplete visibility after HTMX swap
+        document.body.addEventListener('htmx:afterSwap', function(e) {
+            if (e.detail.target.id === 'home-autocomplete-results') {
+                if (e.detail.target.innerHTML.trim()) {
+                    e.detail.target.classList.remove('hidden');
+                } else {
+                    e.detail.target.classList.add('hidden');
+                }
+            }
+        });
+    }
+</script>
 {% endblock %}

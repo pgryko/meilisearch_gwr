@@ -272,7 +272,7 @@
             <div class="bg-white rounded-lg shadow-sm overflow-hidden">
                 <div id="detail-map" class="h-64"></div>
                 <div class="p-3 bg-gray-50 border-t border-gray-200 text-center">
-                    <a href="{% url 'map' %}?lat={{ building.latitude }}&lng={{ building.longitude }}&zoom=18"
+                    <a href="{% url 'map' %}?lat={{ building.latitude }}&lng={{ building.longitude }}&zoom=18&egid={{ building.egid }}"
                        class="text-sm text-blue-600 hover:text-blue-800">
                         View on full map &rarr;
                     </a>

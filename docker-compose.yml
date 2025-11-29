@@ -21,7 +21,7 @@ services:
     command: sh -c "uv run python manage.py migrate --noinput && uv run python manage.py runserver 0.0.0.0:8000"
 
   db:
-    image: postgis/postgis:18-3.6
+    image: kartoza/postgis:17-3.5
     volumes:
       - postgres_data:/var/lib/postgresql/data
     environment:

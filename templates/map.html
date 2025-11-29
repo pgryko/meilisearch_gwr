@@ -74,6 +74,46 @@
     .leaflet-draw-toolbar a {
         background-color: white;
     }
+
+    /* Highlighted marker for "View on map" navigation */
+    .highlighted-marker {
+        position: relative;
+    }
+
+    .highlighted-marker .marker-pin {
+        width: 24px;
+        height: 24px;
+        background-color: #EF4444;
+        border: 3px solid #fff;
+        border-radius: 50% 50% 50% 0;
+        transform: rotate(-45deg);
+        position: absolute;
+        top: 0;
+        left: 3px;
+        box-shadow: 0 2px 8px rgba(0,0,0,0.4);
+    }
+
+    .highlighted-marker .marker-pulse {
+        width: 40px;
+        height: 40px;
+        background-color: rgba(239, 68, 68, 0.3);
+        border-radius: 50%;
+        position: absolute;
+        top: -5px;
+        left: -5px;
+        animation: pulse 2s ease-out infinite;
+    }
+
+    @keyframes pulse {
+        0% {
+            transform: scale(0.5);
+            opacity: 1;
+        }
+        100% {
+            transform: scale(2);
+            opacity: 0;
+        }
+    }
 </style>
 {% endblock %}
 
@@ -454,7 +494,49 @@
         }
     });
 
+    // Handle URL parameters (e.g., from "View on full map" link)
+    function handleUrlParams() {
+        const params = new URLSearchParams(window.location.search);
+        const lat = parseFloat(params.get('lat'));
+        const lng = parseFloat(params.get('lng'));
+        const zoom = parseInt(params.get('zoom')) || 17;
+        const egid = params.get('egid');
+
+        if (!isNaN(lat) && !isNaN(lng)) {
+            // Center map on the coordinates
+            map.setView([lat, lng], zoom);
+
+            // Create a highlighted marker at the location
+            const highlightIcon = L.divIcon({
+                className: 'highlighted-marker',
+                html: `<div class="marker-pin"></div><div class="marker-pulse"></div>`,
+                iconSize: [30, 30],
+                iconAnchor: [15, 30],
+                popupAnchor: [0, -30]
+            });
+
+            const highlightedMarker = L.marker([lat, lng], { icon: highlightIcon }).addTo(map);
+
+            // If EGID is provided, show building popup
+            if (egid) {
+                showBuildingPopup(egid, highlightedMarker);
+            } else {
+                // Try to find building at this location via reverse geocoding
+                fetch(`/api/v1/geo/buildings/nearest/?lat=${lat}&lng=${lng}&limit=1`)
+                    .then(response => response.json())
+                    .then(data => {
+                        if (data.items && data.items.length > 0) {
+                            const building = data.items[0];
+                            showBuildingPopup(building.egid, highlightedMarker);
+                        }
+                    })
+                    .catch(err => console.error('Error finding building:', err));
+            }
+        }
+    }
+
     // Initial load
+    handleUrlParams();
     loadBuildingsInView();
 </script>
 {% endblock %}
