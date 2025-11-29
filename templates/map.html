@@ -193,7 +193,9 @@
 
     // Add tile layer (OpenStreetMap)
     L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
-        attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
+        attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors',
+        maxZoom: 19,
+        maxNativeZoom: 18  // OSM tiles only go to zoom 18, but allow over-zooming to 19
     }).addTo(map);
 
     // Add Swiss national map as alternative (commented out, requires API key)

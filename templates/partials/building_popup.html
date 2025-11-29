@@ -31,11 +31,13 @@
 
             <dt class="text-gray-500">Status</dt>
             <dd class="font-medium">
-                {% if building.status_code == 1001 %}Planned
-                {% elif building.status_code == 1002 %}Under construction
-                {% elif building.status_code == 1003 %}Existing
-                {% elif building.status_code == 1004 %}Not usable
-                {% elif building.status_code == 1005 %}Demolished
+                {% if building.status_code == 1001 %}Projected
+                {% elif building.status_code == 1002 %}Approved
+                {% elif building.status_code == 1003 %}Under construction
+                {% elif building.status_code == 1004 %}Existing
+                {% elif building.status_code == 1005 %}Not usable
+                {% elif building.status_code == 1007 %}Demolished
+                {% elif building.status_code == 1008 %}Not realized
                 {% else %}Unknown{% endif %}
             </dd>
         </dl>

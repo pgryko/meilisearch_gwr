@@ -9,14 +9,15 @@ from django import template
 register = template.Library()
 
 # GWR Building Status Codes (GSTAT)
+# Reference: https://www.housing-stat.ch/de/help/42.html
 BUILDING_STATUS = {
-    1001: "Planned",
-    1002: "Under construction",
-    1003: "Existing",
-    1004: "Not usable",
-    1005: "Demolished",
-    1007: "Not realized",
-    1008: "Unknown",
+    1001: "Projected",
+    1002: "Approved",
+    1003: "Under construction",
+    1004: "Existing",
+    1005: "Not usable",
+    1007: "Demolished",
+    1008: "Not realized",
 }
 
 # GWR Building Category Codes (GKAT)
