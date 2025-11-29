@@ -341,6 +341,9 @@
                 if (resultBounds.isValid()) {
                     map.fitBounds(resultBounds, { padding: [50, 50] });
                 }
+
+                // Update visible count to reflect search results
+                document.getElementById('visible-count').textContent = (data.hits || []).length.toLocaleString();
             })
             .catch(err => console.error('Search error:', err));
     }
@@ -368,6 +371,9 @@
                         markers.addLayer(marker);
                     }
                 });
+
+                // Update visible count to reflect area selection results
+                document.getElementById('visible-count').textContent = (data.items || []).length.toLocaleString();
             })
             .catch(err => console.error('Bbox search error:', err));
     }
@@ -395,6 +401,9 @@
                         markers.addLayer(marker);
                     }
                 });
+
+                // Update visible count to reflect radius selection results
+                document.getElementById('visible-count').textContent = (data.items || []).length.toLocaleString();
             })
             .catch(err => console.error('Radius search error:', err));
     }

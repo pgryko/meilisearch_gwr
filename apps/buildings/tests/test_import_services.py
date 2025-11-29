@@ -871,8 +871,14 @@ class TestGWRLoader:
         assert result["errors"] == 0
 
 
+@pytest.mark.django_db(transaction=True)
 class TestGWRImportOrchestrator:
-    """Tests for the import orchestration process."""
+    """Tests for the import orchestration process.
+
+    These tests use transaction=True because the fast bulk loader uses
+    raw SQL operations (DROP/CREATE INDEX) that require real commits
+    and cannot run inside a transaction with pending trigger events.
+    """
 
     def test_full_import_workflow(self, tmp_path):
         """Test complete import workflow with mocked download."""

@@ -179,9 +179,9 @@ class TestBuildingIndexer:
         """Test indexer creates index on initialization."""
         from apps.search.services import BuildingIndexer
 
-        with patch("meilisearch.Client") as MockClient:
+        with patch("apps.search.client.get_meilisearch_client") as mock_get_client:
             mock_client = MagicMock()
-            MockClient.return_value = mock_client
+            mock_get_client.return_value = mock_client
             mock_client.get_index.side_effect = Exception("Index not found")
 
             indexer = BuildingIndexer()
@@ -193,10 +193,10 @@ class TestBuildingIndexer:
         """Test indexer configures index settings."""
         from apps.search.services import BuildingIndexer
 
-        with patch("meilisearch.Client") as MockClient:
+        with patch("apps.search.client.get_meilisearch_client") as mock_get_client:
             mock_client = MagicMock()
             mock_index = MagicMock()
-            MockClient.return_value = mock_client
+            mock_get_client.return_value = mock_client
             mock_client.index.return_value = mock_index
 
             indexer = BuildingIndexer()
@@ -211,10 +211,10 @@ class TestBuildingIndexer:
         building = building_factory()
         entrance_factory(building=building)
 
-        with patch("meilisearch.Client") as MockClient:
+        with patch("apps.search.client.get_meilisearch_client") as mock_get_client:
             mock_client = MagicMock()
             mock_index = MagicMock()
-            MockClient.return_value = mock_client
+            mock_get_client.return_value = mock_client
             mock_client.index.return_value = mock_index
             mock_index.add_documents.return_value = {"taskUid": 123}
 
@@ -234,10 +234,10 @@ class TestBuildingIndexer:
             entrance_factory(building=building)
             buildings.append(building)
 
-        with patch("meilisearch.Client") as MockClient:
+        with patch("apps.search.client.get_meilisearch_client") as mock_get_client:
             mock_client = MagicMock()
             mock_index = MagicMock()
-            MockClient.return_value = mock_client
+            mock_get_client.return_value = mock_client
             mock_client.index.return_value = mock_index
             mock_index.add_documents.return_value = {"taskUid": 456}
 
@@ -255,10 +255,10 @@ class TestBuildingIndexer:
 
         building = building_factory(egid=99999999)
 
-        with patch("meilisearch.Client") as MockClient:
+        with patch("apps.search.client.get_meilisearch_client") as mock_get_client:
             mock_client = MagicMock()
             mock_index = MagicMock()
-            MockClient.return_value = mock_client
+            mock_get_client.return_value = mock_client
             mock_client.index.return_value = mock_index
 
             indexer = BuildingIndexer()
@@ -275,10 +275,10 @@ class TestBuildingIndexer:
             building = building_factory()
             entrance_factory(building=building)
 
-        with patch("meilisearch.Client") as MockClient:
+        with patch("apps.search.client.get_meilisearch_client") as mock_get_client:
             mock_client = MagicMock()
             mock_index = MagicMock()
-            MockClient.return_value = mock_client
+            mock_get_client.return_value = mock_client
             mock_client.index.return_value = mock_index
 
             indexer = BuildingIndexer()
@@ -292,15 +292,19 @@ class TestBuildingIndexer:
         """Test getting index statistics."""
         from apps.search.services import BuildingIndexer
 
-        with patch("meilisearch.Client") as MockClient:
+        with patch("apps.search.client.get_meilisearch_client") as mock_get_client:
             mock_client = MagicMock()
             mock_index = MagicMock()
-            MockClient.return_value = mock_client
+            mock_get_client.return_value = mock_client
             mock_client.index.return_value = mock_index
-            mock_index.get_stats.return_value = {
-                "numberOfDocuments": 1000,
-                "isIndexing": False,
-            }
+            # Return a dict-like mock
+            mock_stats = MagicMock()
+            mock_stats.__getitem__ = MagicMock(
+                side_effect=lambda k: {"numberOfDocuments": 1000, "isIndexing": False}[
+                    k
+                ]
+            )
+            mock_index.get_stats.return_value = mock_stats
 
             indexer = BuildingIndexer()
             stats = indexer.get_stats()
@@ -315,10 +319,10 @@ class TestSearchService:
         """Test text search."""
         from apps.search.services import SearchService
 
-        with patch("meilisearch.Client") as MockClient:
+        with patch("apps.search.client.get_meilisearch_client") as mock_get_client:
             mock_client = MagicMock()
             mock_index = MagicMock()
-            MockClient.return_value = mock_client
+            mock_get_client.return_value = mock_client
             mock_client.index.return_value = mock_index
             mock_index.search.return_value = {
                 "hits": [{"egid": 123, "street_name": "Bahnhofstrasse"}],
@@ -336,10 +340,10 @@ class TestSearchService:
         """Test search with attribute filters."""
         from apps.search.services import SearchService
 
-        with patch("meilisearch.Client") as MockClient:
+        with patch("apps.search.client.get_meilisearch_client") as mock_get_client:
             mock_client = MagicMock()
             mock_index = MagicMock()
-            MockClient.return_value = mock_client
+            mock_get_client.return_value = mock_client
             mock_client.index.return_value = mock_index
             mock_index.search.return_value = {"hits": [], "estimatedTotalHits": 0}
 
@@ -361,10 +365,10 @@ class TestSearchService:
         """Test geo-radius search."""
         from apps.search.services import SearchService
 
-        with patch("meilisearch.Client") as MockClient:
+        with patch("apps.search.client.get_meilisearch_client") as mock_get_client:
             mock_client = MagicMock()
             mock_index = MagicMock()
-            MockClient.return_value = mock_client
+            mock_get_client.return_value = mock_client
             mock_client.index.return_value = mock_index
             mock_index.search.return_value = {"hits": [], "estimatedTotalHits": 0}
 
@@ -383,10 +387,10 @@ class TestSearchService:
         """Test geo bounding box search."""
         from apps.search.services import SearchService
 
-        with patch("meilisearch.Client") as MockClient:
+        with patch("apps.search.client.get_meilisearch_client") as mock_get_client:
             mock_client = MagicMock()
             mock_index = MagicMock()
-            MockClient.return_value = mock_client
+            mock_get_client.return_value = mock_client
             mock_client.index.return_value = mock_index
             mock_index.search.return_value = {"hits": [], "estimatedTotalHits": 0}
 
@@ -404,10 +408,10 @@ class TestSearchService:
         """Test search with sorting."""
         from apps.search.services import SearchService
 
-        with patch("meilisearch.Client") as MockClient:
+        with patch("apps.search.client.get_meilisearch_client") as mock_get_client:
             mock_client = MagicMock()
             mock_index = MagicMock()
-            MockClient.return_value = mock_client
+            mock_get_client.return_value = mock_client
             mock_client.index.return_value = mock_index
             mock_index.search.return_value = {"hits": [], "estimatedTotalHits": 0}
 
@@ -424,10 +428,10 @@ class TestSearchService:
         """Test search pagination."""
         from apps.search.services import SearchService
 
-        with patch("meilisearch.Client") as MockClient:
+        with patch("apps.search.client.get_meilisearch_client") as mock_get_client:
             mock_client = MagicMock()
             mock_index = MagicMock()
-            MockClient.return_value = mock_client
+            mock_get_client.return_value = mock_client
             mock_client.index.return_value = mock_index
             mock_index.search.return_value = {
                 "hits": [],
@@ -449,10 +453,10 @@ class TestSearchService:
         """Test search with facet distribution."""
         from apps.search.services import SearchService
 
-        with patch("meilisearch.Client") as MockClient:
+        with patch("apps.search.client.get_meilisearch_client") as mock_get_client:
             mock_client = MagicMock()
             mock_index = MagicMock()
-            MockClient.return_value = mock_client
+            mock_get_client.return_value = mock_client
             mock_client.index.return_value = mock_index
             mock_index.search.return_value = {
                 "hits": [],
@@ -475,10 +479,10 @@ class TestSearchService:
         """Test search with multiple combined filters."""
         from apps.search.services import SearchService
 
-        with patch("meilisearch.Client") as MockClient:
+        with patch("apps.search.client.get_meilisearch_client") as mock_get_client:
             mock_client = MagicMock()
             mock_index = MagicMock()
-            MockClient.return_value = mock_client
+            mock_get_client.return_value = mock_client
             mock_client.index.return_value = mock_index
             mock_index.search.return_value = {"hits": [], "estimatedTotalHits": 0}
 
