@@ -54,7 +54,7 @@ services:
       retries: 3
 
   db:
-    image: postgis/postgis:16-3.4
+    image: postgis/postgis:17-3.6
     restart: unless-stopped
     volumes:
       - postgres_data:/var/lib/postgresql/data
@@ -74,7 +74,7 @@ services:
           memory: 1G
 
   meilisearch:
-    image: getmeili/meilisearch:v1.11
+    image: getmeili/meilisearch:v1.14
     restart: unless-stopped
     volumes:
       - meilisearch_data:/meili_data
@@ -96,7 +96,7 @@ services:
           memory: 1G
 
   redis:
-    image: redis:7-alpine
+    image: redis:8-alpine
     restart: unless-stopped
     command: redis-server --appendonly yes --maxmemory 256mb --maxmemory-policy allkeys-lru
     volumes:
