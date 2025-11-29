@@ -1,5 +1,5 @@
 # syntax=docker/dockerfile:1
-FROM python:3.12-slim
+FROM python:3.13-slim
 
 # Install system dependencies for PostGIS and GDAL
 RUN apt-get update && apt-get install -y --no-install-recommends \

@@ -2,7 +2,7 @@
 name = "meilisearch-gwr"
 version = "0.1.0"
 description = "Swiss Federal Building Registry (GWR) microservice with Meilisearch and geodata visualization"
-requires-python = ">=3.12"
+requires-python = ">=3.13"
 dependencies = [
     "celery",
     "django",
@@ -50,7 +50,7 @@ source = ["apps"]
 omit = ["*/tests/*", "*/migrations/*"]
 
 [tool.ruff]
-target-version = "py312"
+target-version = "py313"
 line-length = 88
 
 [tool.ruff.lint]
@@ -79,7 +79,7 @@ ignore = [
 known-first-party = ["apps", "config"]
 
 [tool.pyright]
-pythonVersion = "3.12"
+pythonVersion = "3.13"
 typeCheckingMode = "basic"
 include = ["apps", "config"]
 exclude = ["**/migrations", "**/__pycache__", "**/tests/*"]
